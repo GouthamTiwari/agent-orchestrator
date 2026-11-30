@@ -405,6 +405,16 @@ def checkpointer(db_path: Path | str) -> tuple[SqliteSaver, sqlite3.Connection]:
     return SqliteSaver(conn, serde=serde), conn
 
 
+def load_run_state(db_path: Path | str, run_id: str) -> dict[str, Any]:
+    """The run's state at its last checkpoint (empty if there is none), for read tools."""
+    saver, conn = checkpointer(db_path)
+    try:
+        snap = saver.get_tuple({"configurable": {"thread_id": run_id}})
+        return dict(snap.checkpoint["channel_values"]) if snap else {}
+    finally:
+        conn.close()
+
+
 def compile_graph(deps: Deps, saver: SqliteSaver):
     return build_graph(deps).compile(checkpointer=saver)
 

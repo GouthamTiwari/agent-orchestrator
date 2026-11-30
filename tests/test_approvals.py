@@ -280,7 +280,8 @@ def test_a_decided_approval_cannot_be_decided_again(run):
 
 
 def test_no_agent_tool_can_decide_an_approval():
-    assert set(toolfns.AGENT_TOOLS) == {"request_approval", "write_draft_email"}
+    assert set(toolfns.WRITE_TOOLS) == {"request_approval", "write_draft_email"}
+    assert set(toolfns.WRITE_TOOLS) <= set(toolfns.AGENT_TOOLS)
     assert not set(toolfns.AGENT_TOOLS) & set(toolfns.HUMAN_ACTIONS)
     assert set(toolfns.HUMAN_ACTIONS) == {"approve", "edit", "reject"}
 

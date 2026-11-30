@@ -87,6 +87,22 @@ def run(
 
 
 @app.command()
+def mcp(
+    db: Annotated[Path | None, typer.Option(help="SQLite file.")] = None,
+    runs_dir: Annotated[Path | None, typer.Option(help="Where run settings live.")] = None,
+    rag: Annotated[
+        bool, typer.Option(help="search_rules uses Regulatory RAG if available.")
+    ] = False,
+) -> None:
+    """Serve the agent tools over MCP (stdio), for Claude Desktop or Claude Code."""
+    from agent_orchestrator.orchestrator import runner
+    from agent_orchestrator.tools.mcp_server import build_server
+
+    # stdout carries the MCP protocol: nothing else may print to it.
+    build_server(db or runner.DEFAULT_DB, runs_dir or runner.DEFAULT_RUNS, use_rag=rag).run("stdio")
+
+
+@app.command()
 def resume(
     run_id: str,
     db: Annotated[Path | None, typer.Option(help="SQLite file.")] = None,
