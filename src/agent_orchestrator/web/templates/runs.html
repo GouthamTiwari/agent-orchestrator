@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Runs{% endblock %}
+{% block content %}
+<h1>Runs</h1>
+{% if runs %}
+<table>
+  <thead><tr><th>Run</th><th>Business</th><th>Period</th><th>Status</th><th>Started</th><th class="num">USD</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr>
+      <td><a href="/runs/{{ r.run_id }}">{{ r.run_id }}</a></td>
+      <td>{{ r.business_id }}</td>
+      <td>{{ r.period }}</td>
+      <td><span class="status status-{{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.started_at[:16].replace("T", " ") }}</td>
+      <td class="num">{{ "%.4f"|format(r.usd_spent) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No runs yet. Start one with <code>uv run orchestrator run --demo</code>.</p>
+{% endif %}
+{% endblock %}

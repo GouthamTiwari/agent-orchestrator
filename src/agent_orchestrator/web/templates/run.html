@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Run {{ run.run_id }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/">Runs</a> / {{ run.run_id }}</p>
+<h1>{{ run.business_id }} · {{ run.period }} <span class="status status-{{ run.status }}">{{ run.status }}</span></h1>
+
+{% if error == "not-ready" %}<p class="error">The run can resume only when it is paused and every approval is decided.</p>{% endif %}
+
+<section class="panel">
+  <h2>Approvals</h2>
+  {% if waiting %}
+    <p>{{ waiting|length }} of {{ approvals|length }} still waiting. <a href="/approvals">Open the queue</a>.</p>
+  {% elif approvals %}
+    <p>All {{ approvals|length }} decided.</p>
+  {% else %}
+    <p>Nothing needed a person.</p>
+  {% endif %}
+  <form method="post" action="/runs/{{ run.run_id }}/resume">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button type="submit" {% if not can_resume %}disabled{% endif %}>Resume run</button>
+    {% if not can_resume and run.status == "paused" %}<span class="hint">Decide every approval first.</span>{% endif %}
+  </form>
+  <p><a href="/runs/{{ run.run_id }}/trace">Trace timeline</a></p>
+</section>
+
+{% if report %}
+<section class="panel">
+  <h2>Input tax credit {% if report.status == "paused" %}<span class="hint">(partial: waiting for approvals)</span>{% endif %}</h2>
+  <div class="tiles">
+    <div class="tile"><span>Safe to claim</span><strong>{{ report.itc.safe.inr }}</strong></div>
+    <div class="tile"><span>Held (waiting for GSTR-2B)</span><strong>{{ report.itc.held.inr }}</strong></div>
+    <div class="tile"><span>At risk (open or blocked)</span><strong>{{ report.itc.at_risk.inr }}</strong></div>
+  </div>
+  <p>Budget used: USD {{ "%.4f"|format(report.budget.usd_spent) }}, {{ report.budget.tokens }} tokens{% if report.budget.stopped %}; <strong>stopped: {{ report.budget.stop_reason }}</strong>{% endif %}.
+     Drafted e-mails: {{ report.drafts.count }} (none sent).</p>
+</section>
+
+<section class="panel">
+  <h2>Cases ({{ report.cases.total }})</h2>
+  <table>
+    <thead><tr><th>Invoice</th><th>Mismatch</th><th>Status</th><th>Outcome</th><th>Action</th><th class="num">ITC</th></tr></thead>
+    <tbody>
+    {% for c in report.cases_detail %}
+      <tr>
+        <td><a href="/runs/{{ run.run_id }}/cases/{{ c.case_key }}">{{ c.invoice_no }}</a></td>
+        <td>{{ c.mismatch_type }}</td>
+        <td>{{ c.status }}</td>
+        <td><span class="outcome outcome-{{ c.outcome }}">{{ c.outcome or "-" }}</span></td>
+        <td>{{ action_label(c.final_action) }}</td>
+        <td class="num">{{ c.itc_paise|inr }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if report.blocked %}
+<section class="panel">
+  <h2>Blocked</h2>
+  <ul>
+  {% for b in report.blocked %}
+    <li><strong>{{ b.invoice_no }}</strong>: {{ b.fired_rules|join(", ") }}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% else %}
+<p class="empty">No report yet.</p>
+{% endif %}
+{% endblock %}

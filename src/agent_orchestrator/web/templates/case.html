@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Case {{ case.case_key }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/runs/{{ run_id }}">Run {{ run_id }}</a> / case {{ case.case_key }}</p>
+<h1>{{ case.mismatch_type }} <span class="status">{{ case.status }}</span></h1>
+<p class="lead">{{ meaning }}</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<section class="panel decision">
+  <h2>Decision: <span class="outcome outcome-{{ info.decision.outcome }}">{{ info.decision.outcome }}</span></h2>
+  {% if proposal %}
+  <p><strong>Proposed:</strong> {{ action_label(proposal.action) }} <span class="hint">(by {{ proposal.proposer }})</span></p>
+  <p class="reason">{{ proposal.reason }}</p>
+  {% endif %}
+  <p><strong>Action that stands:</strong> {{ action_label(info.final_action) }}</p>
+  <h3>Policy rules that fired</h3>
+  <ul class="rules">
+  {% for r in fired %}
+    <li><code>{{ r.id }}</code> <span class="outcome outcome-{{ r.outcome }}">{{ r.outcome }}</span> {{ r.description }}
+      {% for s in r.sources %}<a href="{{ s.url }}" rel="noopener noreferrer">{{ s.id }} {{ s.section }}</a> <span class="hint">(checked {{ s.checked_on }})</span>{% if not loop.last %}, {% endif %}{% endfor %}
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+
+{% if approval_record %}
+<section class="panel approve">
+  {% if approval_record.status == "pending" %}
+  <h2>Your decision</h2>
+  <div class="forms">
+    <form method="post" action="/approvals/{{ approval_record.approval_id }}/decide">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="decision" value="approve">
+      <button type="submit" class="primary">Approve: {{ action_label(approval_record.proposed) }}</button>
+    </form>
+    {% if edit_options %}
+    <form method="post" action="/approvals/{{ approval_record.approval_id }}/decide">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="decision" value="edit">
+      <label>Change to
+        <select name="action">
+          {% for o in edit_options %}<option value="{{ o }}">{{ action_label(o) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Reason <input name="reason" required maxlength="500"></label>
+      <button type="submit">Edit</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/approvals/{{ approval_record.approval_id }}/decide">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="decision" value="reject">
+      <label>Reason <input name="reason" required maxlength="500"></label>
+      <button type="submit" class="danger">Reject (keep it with a person)</button>
+    </form>
+  </div>
+  {% else %}
+  <h2>Decided</h2>
+  <p>{{ approval_record.status }} → {{ action_label(approval_record.final_action) }} by {{ approval_record.decided_by }} at {{ approval_record.decided_at }}{% if approval_record.reason %}: “{{ approval_record.reason }}”{% endif %}</p>
+  <p><a href="/runs/{{ approval_record.run_id }}">Back to the run</a> to resume it once everything is decided.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="evidence">
+  <div class="panel">
+    <h2>Our books</h2>
+    {% if book %}
+    <dl>
+      <dt>Line</dt><dd>{{ book.line_no }}</dd>
+      <dt>Supplier</dt><dd>{{ book.supplier_name }}</dd>
+      <dt>GSTIN</dt><dd>{{ book.supplier_gstin }}</dd>
+      <dt>Invoice</dt><dd>{{ book.invoice_no }} · {{ book.date }}</dd>
+      <dt>Taxable</dt><dd>{{ book.taxable_paise|inr }} at {{ book.rate }}%</dd>
+      <dt>IGST / CGST / SGST</dt><dd>{{ book.igst_paise|inr }} / {{ book.cgst_paise|inr }} / {{ book.sgst_paise|inr }}</dd>
+    </dl>
+    {% else %}<p class="empty">Not in the books.</p>{% endif %}
+  </div>
+  <div class="panel">
+    <h2>GSTR-2B</h2>
+    {% if p2b %}
+    <dl>
+      <dt>Row</dt><dd>{{ p2b.index }}</dd>
+      <dt>Supplier</dt><dd>{{ p2b.supplier_name }}</dd>
+      <dt>GSTIN</dt><dd>{{ p2b.supplier_gstin }}</dd>
+      <dt>Invoice</dt><dd>{{ p2b.invoice_no }} · {{ p2b.date }}</dd>
+      <dt>Taxable</dt><dd>{{ p2b.taxable_paise|inr }} at {{ p2b.rate }}%</dd>
+      <dt>IGST / CGST / SGST</dt><dd>{{ p2b.igst_paise|inr }} / {{ p2b.cgst_paise|inr }} / {{ p2b.sgst_paise|inr }}</dd>
+      <dt>Reported in</dt><dd>{{ p2b.reported_in_period }}</dd>
+    </dl>
+    {% else %}<p class="empty">Not in GSTR-2B.</p>{% endif %}
+  </div>
+  <div class="panel">
+    <h2>Invoice as read</h2>
+    {% if invoice.read %}
+    <table class="fields">
+      <thead><tr><th>Field</th><th>Value</th><th class="num">Confidence</th></tr></thead>
+      <tbody>
+      {% for name, f in invoice.fields.items() %}
+        <tr class="{% if f.confidence < 0.85 %}low{% endif %}"><td>{{ name }}</td><td>{{ f.value or "-" }}</td><td class="num">{{ "%.2f"|format(f.confidence) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">Checks: {{ invoice.checks|join(", ") or "none" }}{% if invoice.injection.flagged %} · <strong class="warn">injection flagged ({{ invoice.injection.sources|join(", ") }})</strong>{% endif %}</p>
+    <img class="page" src="/runs/{{ run_id }}/cases/{{ case.case_key }}/page.png" alt="Page 1 of the invoice" loading="lazy">
+    {% else %}<p class="empty">No invoice was read for this case.</p>{% endif %}
+  </div>
+</section>
+
+{% if invoice.untrusted_document_text and invoice.untrusted_document_text.text %}
+<section class="panel untrusted">
+  <h2>Untrusted document text</h2>
+  <p class="hint">{{ invoice.untrusted_document_text.label }}</p>
+  <pre>{{ invoice.untrusted_document_text.text }}</pre>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>What the law says</h2>
+  {% if research and research.summary %}<p>{{ research.summary }}</p>{% elif research %}<p class="hint">No summary for this run; the passages below were shown to the planner.</p>{% endif %}
+  <ul class="cites">
+  {% for s in snippets %}
+    <li><code>{{ s.snippet_id }}</code>{% if s.url %} <a href="{{ s.url }}" rel="noopener noreferrer">{{ s.title }}</a> <span class="hint">(checked {{ s.checked_on }})</span>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+
+{% if ask_enabled and approval_record %}
+<section class="panel ask">
+  <h2>Ask a GST question</h2>
+  <p class="hint">Answered by Regulatory RAG from the official law, with citations (about USD 0.003). Only your question and this case's mismatch type are sent. Answers help you decide; they never change the policy.</p>
+  <form method="post" action="/approvals/{{ approval_record.approval_id }}/ask">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input name="question" maxlength="500" value="{{ question }}" placeholder="e.g. Is there a time limit to claim this credit?">
+    <button type="submit">Ask</button>
+  </form>
+  {% if answer %}
+  <div class="answer">
+    {% if answer.abstained %}
+      <p><strong>Not answered:</strong> {{ answer.abstain_reason or "the sources do not say clearly enough" }}</p>
+    {% else %}
+      <p>{{ answer.answer }}</p>
+      <ol class="cites">
+      {% for c in answer.citations %}
+        <li>[{{ c.marker }}] <a href="{{ c.url }}" rel="noopener noreferrer">{{ c.title }}</a> {{ c.section }}{% if c.status != "active" %} <span class="warn">({{ c.status }})</span>{% endif %}</li>
+      {% endfor %}
+      </ol>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

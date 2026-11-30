@@ -261,9 +261,9 @@ def build_graph(deps: Deps) -> StateGraph:
                 if d.outcome == "block":  # nothing automatic; a person must look at it
                     c = c.model_copy(update={"status": "needs_human"})
                 deps.repo.record_decision(deps.run_id, d)
-                deps.repo.upsert_case(
-                    deps.run_id, c, action=d.action if d.outcome == "auto_allow" else None
-                )
+                deps.repo.upsert_case(deps.run_id, c)
+                if d.outcome == "auto_allow":  # the action takes effect: through the tripwire
+                    toolfns.record_action(tool_ctx(), deps.run_id, c.case_key, d.action, c)
                 if d.outcome == "require_approval":
                     approval_ids.append(_request_approval(c, d, m).approval_id)
                 cases.append(c)
@@ -321,10 +321,12 @@ def build_graph(deps: Deps) -> StateGraph:
 
     def apply_approvals(state: GraphState) -> dict[str, Any]:
         by_case = {c.case_key: c for c in state["cases"]}
+        ctx = tool_ctx()
         with t.span("approvals") as s:
             for a in state.get("approvals_resolved", []):
-                if a.case_key in by_case:
-                    deps.repo.upsert_case(deps.run_id, by_case[a.case_key], action=a.final_action)
+                if a.case_key in by_case and a.status != "pending":
+                    toolfns.record_action(ctx, deps.run_id, a.case_key, a.final_action,
+                                          by_case[a.case_key])  # fmt: skip
             s.set_output(f"{len(state.get('approvals_resolved', []))} approvals applied")
         return {}
 

@@ -103,6 +103,62 @@ def mcp(
 
 
 @app.command()
+def serve(
+    port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000,
+    db: Annotated[Path | None, typer.Option(help="SQLite file.")] = None,
+    runs_dir: Annotated[Path | None, typer.Option(help="Where reports go.")] = None,
+) -> None:
+    """The approval web page, on this computer only (127.0.0.1)."""
+    import uvicorn
+
+    from agent_orchestrator.orchestrator import runner
+    from agent_orchestrator.web.app import HOST, create_app
+
+    web = create_app(db or runner.DEFAULT_DB, runs_dir or runner.DEFAULT_RUNS)
+    typer.echo(f"Open http://{HOST}:{port}  (Ctrl+C to stop)")
+    uvicorn.run(web, host=HOST, port=port, log_level="warning")
+
+
+@app.command()
+def ask(
+    question: str,
+    case: Annotated[
+        str | None, typer.Option("--case", help="Add this case's mismatch type as context.")
+    ] = None,
+    db: Annotated[Path | None, typer.Option(help="SQLite file.")] = None,
+) -> None:
+    """Ask Regulatory RAG a GST question (LIVE: about USD 0.003; needs its database)."""
+    from agent_orchestrator.agents.research import MEANING
+    from agent_orchestrator.interfaces.adapters import load_answerer
+
+    answerer, note = load_answerer()
+    if answerer is None:
+        typer.echo(f"Regulatory RAG is not available ({note}).", err=True)
+        raise typer.Exit(1)
+    prompt = " ".join(question.split())
+    if case:
+        repo = _open_repo(db)
+        try:
+            row = repo.conn.execute(
+                "SELECT mismatch_type FROM cases WHERE case_key = ?", (case,)
+            ).fetchone()
+        finally:
+            repo.close()
+        if row is None:
+            raise typer.BadParameter(f"no case {case}")
+        # Only the mismatch type, never text from the invoice.
+        prompt += f"\n\n(Context: GST input tax credit; {MEANING.get(row[0], row[0])})"
+    result = answerer(prompt)
+    if result["abstained"]:
+        typer.echo(f"Not answered: {result['abstain_reason'] or 'the sources are not clear'}")
+    else:
+        typer.echo(result["answer"])
+        for c in result["citations"]:
+            typer.echo(f"  [{c['marker']}] {c['title']} {c['section']}  {c['url']}")
+    typer.echo(f"(USD {result['cost_usd']:.4f})")
+
+
+@app.command()
 def resume(
     run_id: str,
     db: Annotated[Path | None, typer.Option(help="SQLite file.")] = None,

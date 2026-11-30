@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Trace {{ run_id }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/runs/{{ run_id }}">Run {{ run_id }}</a> / trace</p>
+<h1>Trace timeline</h1>
+<p>{{ totals.spans }} spans · {{ totals.llm_calls }} model calls · {{ totals.tokens }} tokens · USD {{ "%.4f"|format(totals.usd) }}{% if totals.errors %} · <span class="warn">{{ totals.errors }} errors</span>{% endif %}</p>
+{% if bars %}
+<div class="timeline">
+  {% for b in bars %}
+  <div class="row">
+    <span class="who">{{ b.label }} <span class="hint">{{ b.name }}</span></span>
+    <span class="lane"><span class="bar agent-{{ b.css }}{% if b.error %} failed{% endif %}" style="left: {{ b.left }}%; width: {{ b.width }}%" title="{{ b.latency_ms|round(1) }} ms · {{ b.input_tokens }}+{{ b.output_tokens }} tokens · USD {{ b.usd }}"></span></span>
+    <span class="num">{{ b.latency_ms|round(1) }} ms</span>
+  </div>
+  {% endfor %}
+</div>
+<table>
+  <thead><tr><th>Span</th><th>Agent</th><th>Name</th><th>Case</th><th class="num">Tokens</th><th class="num">USD</th><th class="num">ms</th><th>Output</th></tr></thead>
+  <tbody>
+  {% for b in bars %}
+  <tr{% if b.error %} class="failed"{% endif %}><td>{{ b.span_id }}</td><td>{{ b.label }}</td><td>{{ b.name }}</td><td>{{ (b.case_key or "")[:8] }}</td><td class="num">{{ b.input_tokens + b.output_tokens }}</td><td class="num">{{ "%.5f"|format(b.usd) }}</td><td class="num">{{ b.latency_ms|round(1) }}</td><td>{{ b.error or b.output_summary or "" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No spans recorded for this run.</p>
+{% endif %}
+{% endblock %}

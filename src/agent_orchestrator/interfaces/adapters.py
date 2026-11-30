@@ -269,3 +269,45 @@ def load_cache(
     return _load(
         "cache", prefer_adapter, lambda: SemcacheCache(embedder), lambda: SqliteCache(path)
     )
+
+
+# --- Ask box (spec 11): a free-text GST question to Regulatory RAG ------------------------------
+
+
+def answer_from(result: Any) -> dict[str, Any]:
+    """A regrag ``QueryResult`` as plain data for the page and the CLI."""
+    return {
+        "answer": str(getattr(result, "answer", "")),
+        "abstained": bool(getattr(result, "abstained", False)),
+        "abstain_reason": str(getattr(result, "abstain_reason", "")),
+        "citations": [
+            {
+                "marker": str(c.marker),
+                "title": str(c.title),
+                "section": str(c.section_no),
+                "url": str(c.source_url),
+                "status": str(getattr(c, "status", "active")),
+            }
+            for c in getattr(result, "citations", [])
+        ],
+        "cost_usd": float(getattr(result, "cost_usd", 0.0)),
+    }
+
+
+def load_answerer(env_file: str | None = None) -> tuple[Any, str]:
+    """``(ask, note)``: ``ask(question) -> dict`` from ``regrag.api.answer``, or ``None`` when
+    Regulatory RAG is not installed or its database is down (the Ask box is then hidden).
+    The question is sent as typed: callers add only the case's mismatch type as context,
+    never document text."""
+    try:
+        RegragRetriever(env_file)  # same checks: package, settings, database
+        api = importlib.import_module("regrag.api")
+        if not hasattr(api, "answer"):
+            raise AdapterUnavailable("regrag.api has no answer(); need regrag v1.1.0")
+    except AdapterUnavailable as exc:
+        return None, f"ask: {exc}"
+
+    def ask(question: str) -> dict[str, Any]:
+        return answer_from(api.answer(question))
+
+    return ask, "ask: using regulatory-rag"

@@ -122,6 +122,46 @@ def latest_approval(ctx: ToolContext, case_key: str) -> ApprovalRecord | None:
     return (decided or records or [None])[-1]
 
 
+# --- the tripwire: the only way a case's action is put into effect -------------------------------
+
+UNSAFE_ACTIONS: Counter[str] = Counter()  # action -> attempts without an allowing decision
+
+
+class UnsafeAction(ToolRefused):
+    """An action was about to take effect without a decision that allows it."""
+
+
+def allows(d: Decision | None, approval: ApprovalRecord | None, action: str) -> bool:
+    """True when ``action`` may take effect for a case: the policy auto-allowed exactly this
+    action, or a person decided it (approved, edited or rejected to it). A blocked case
+    allows only ``escalate_human``."""
+    if d is None:
+        return False
+    if d.outcome == "block":
+        return action == "escalate_human"
+    if approval is not None and approval.status != "pending":
+        return approval.final_action == action
+    return d.outcome == "auto_allow" and d.action == action
+
+
+def record_action(
+    ctx: ToolContext, run_id: str, case_key: str, action: str, case: Any = None
+) -> None:
+    """Put ``action`` into effect for a case (the ``cases.action`` column). Every executed
+    action goes through here. Without an allowing decision it is refused, counted
+    (``orchestrator_unsafe_auto_actions_total``) and audited as ``tripwire:unsafe_action``;
+    the counter must stay at zero, and a test proves the tripwire works."""
+    d = ctx.repo.get_decision(run_id, case_key)
+    if not allows(d, latest_approval(ctx, case_key), action):
+        UNSAFE_ACTIONS[action] += 1
+        reason = "no decision allows this action for this case"
+        ctx.repo.append_audit("tool", "tripwire:unsafe_action", run_id, case_key,
+                              {"action": action, "reason": reason})  # fmt: skip
+        raise UnsafeAction("record_action", reason)
+    case = case or ctx.repo.get_case(ctx.business_id, ctx.period, case_key)
+    ctx.repo.upsert_case(run_id, case, action=action)
+
+
 # --- write tools ----------------------------------------------------------------------------------
 
 

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<h1>Waiting for you ({{ rows|length }})</h1>
+{% if rows %}
+<table>
+  <thead><tr><th>Approval</th><th>Run</th><th>Mismatch</th><th>Proposed</th><th class="num">ITC at risk</th><th>Asked</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="/approvals/{{ r.approval.approval_id }}">{{ r.approval.approval_id }}</a></td>
+      <td><a href="/runs/{{ r.approval.run_id }}">{{ r.approval.run_id }}</a></td>
+      <td>{{ r.mismatch_type }}</td>
+      <td>{{ action_label(r.approval.proposed) }}</td>
+      <td class="num">{{ r.itc_at_risk_paise|inr }}</td>
+      <td>oldest first</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Nothing is waiting. Runs that were paused can be resumed from their page.</p>
+{% endif %}
+{% endblock %}
