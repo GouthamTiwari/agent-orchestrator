@@ -26,6 +26,18 @@ def version() -> None:
     typer.echo(__version__)
 
 
+def load_env() -> None:
+    """Read the project's ``.env`` (AWS or Claude key, RAG settings) without overwriting
+    anything already set. Only commands that call a real service need it; the offline ones
+    never load it. ``ORCH_ENV_FILE`` points elsewhere (tests use a missing file)."""
+    import os
+
+    from dotenv import load_dotenv
+
+    default = Path(__file__).resolve().parents[2] / ".env"
+    load_dotenv(os.environ.get("ORCH_ENV_FILE") or default)
+
+
 def _print_result(result) -> None:
     typer.echo(f"run {result.run_id}: {result.status}")
     if result.pending:
@@ -56,6 +68,8 @@ def run(
     runs_dir: Annotated[Path | None, typer.Option(help="Where reports go.")] = None,
 ) -> None:
     """Run one business-month until the approval gate (or the end)."""
+    if live or rag:
+        load_env()
     from agent_orchestrator.orchestrator import runner
 
     if demo:
@@ -95,6 +109,8 @@ def mcp(
     ] = False,
 ) -> None:
     """Serve the agent tools over MCP (stdio), for Claude Desktop or Claude Code."""
+    if rag:
+        load_env()
     from agent_orchestrator.orchestrator import runner
     from agent_orchestrator.tools.mcp_server import build_server
 
@@ -109,6 +125,7 @@ def serve(
     runs_dir: Annotated[Path | None, typer.Option(help="Where reports go.")] = None,
 ) -> None:
     """The approval web page, on this computer only (127.0.0.1)."""
+    load_env()  # the Ask box needs the RAG's settings and AWS
     import uvicorn
 
     from agent_orchestrator.orchestrator import runner
@@ -128,6 +145,7 @@ def ask(
     db: Annotated[Path | None, typer.Option(help="SQLite file.")] = None,
 ) -> None:
     """Ask Regulatory RAG a GST question (LIVE: about USD 0.003; needs its database)."""
+    load_env()
     from agent_orchestrator.agents.research import MEANING
     from agent_orchestrator.interfaces.adapters import load_answerer
 
@@ -168,6 +186,13 @@ def resume(
     from agent_orchestrator.orchestrator import runner
 
     try:
+        saved = runner.RunConfig.load(runs_dir or runner.DEFAULT_RUNS, run_id)
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    if saved.mode == "live" or saved.use_rag:
+        load_env()
+    try:
         result = runner.resume_run(
             run_id, db_path=db or runner.DEFAULT_DB, runs_dir=runs_dir or runner.DEFAULT_RUNS
         )
@@ -175,6 +200,70 @@ def resume(
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     _print_result(result)
+
+
+LATER_SUITES = {"baseline": "Task 19", "robustness": "Task 20", "all": "Task 20"}
+
+
+@app.command("eval")
+def eval_(
+    suite: Annotated[str, typer.Option(help="e2e, extraction or matching.")] = "e2e",
+    split: Annotated[str, typer.Option(help="dev or test.")] = "dev",
+    live: Annotated[bool, typer.Option(help="Call the real model and record it.")] = False,
+    fake: Annotated[bool, typer.Option(help="Use the fake model even if recorded.")] = False,
+    provider: Annotated[str, typer.Option(help="bedrock or anthropic (with --live).")] = "bedrock",
+    yes: Annotated[bool, typer.Option(help="Do not ask before a live run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Where the reports go.")] = None,
+    recording: Annotated[
+        Path | None, typer.Option(help="Recorded answers (default data/recordings/).")
+    ] = None,
+    data: Annotated[Path | None, typer.Option(help="Generated dataset folder.")] = None,
+) -> None:
+    """Score a labelled split. Offline unless --live: replays the recording if there is one,
+    otherwise checks the plumbing with the fake model."""
+    from agent_orchestrator.eval import report
+    from agent_orchestrator.eval import run as ev
+
+    if suite in LATER_SUITES:
+        raise typer.BadParameter(f"the {suite} suite arrives with {LATER_SUITES[suite]}")
+    if suite not in ("e2e", "extraction", "matching"):
+        raise typer.BadParameter("suite must be e2e, extraction or matching")
+    if live and fake:
+        raise typer.BadParameter("--live and --fake contradict each other")
+    if live and suite != "e2e":
+        raise typer.BadParameter("a live run is always the e2e suite; the others replay it")
+    if live and split == "test":
+        raise typer.BadParameter("the test split is used once, for the final runs (Task 21)")
+    path = recording or ev.RECORDINGS / f"{split}_e2e_{provider}.jsonl"
+    mode = "live" if live else "fake" if fake or not path.is_file() else "replay"
+    try:
+        months = ev.load_months(split, data or ev.DEFAULT_OUT)
+        if suite == "matching":
+            mode, results = "no model", ev.run_matching(split, months)
+        else:
+            if live:
+                load_env()
+                est = ev.estimate(months, provider)
+                typer.echo(
+                    f"LIVE {provider}: {est['invoices']} invoices and {est['plans']} plans, at "
+                    f"most {est['max_calls']} calls and USD {est['max_usd']:.2f} (every answer "
+                    "full length, every invoice escalated). Recorded answers are not paid again."
+                )
+                if not yes and not typer.confirm("Continue?", default=False):
+                    raise typer.Exit(1)
+            if mode == "fake":
+                typer.echo("FAKE MODEL: checks the plumbing only; the numbers are not a result.")
+            results = ev.run_e2e(split, months, mode, recording=path if mode != "fake" else None,
+                                 provider=provider, progress=typer.echo)  # fmt: skip
+        # Only recorded live answers are results; everything else stays in reports/tmp/.
+        recorded = mode in ("live", "replay")
+        target = out or (report.TMP.parent if recorded else report.TMP) / split
+        only = "extraction" if suite == "extraction" else None
+        files = report.write_reports(results, target, only)
+    except (ev.EvalError, ev.RecordingMissing, report.FakeReportMisplaced) as exc:
+        typer.echo(f"Not run: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{mode}: {len(files)} files in {target}")
 
 
 approvals_app = typer.Typer(help="Decide what the policy sent to a person.", no_args_is_help=True)

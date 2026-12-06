@@ -37,6 +37,7 @@ from agent_orchestrator.llm.budget import RunBudget, SpendLedger
 from agent_orchestrator.llm.client import LLMClient, make_backend
 from agent_orchestrator.llm.fake import FakeBackend
 from agent_orchestrator.llm.ledger import PaidCallCache
+from agent_orchestrator.llm.recording import RecordedCache, Recorder
 from agent_orchestrator.llm.retry import Pacer
 from agent_orchestrator.orchestrator.graph import (
     Deps,
@@ -124,7 +125,14 @@ class RunConfig:
     budget_tokens: int = 500_000
     budget_seconds: float = 900.0
     max_concurrency: int = 2
-    recording: str | None = None  # replay/live: data/recordings/<name>.jsonl
+    recording: str | None = None  # replay/live: a name in data/recordings/, or a .jsonl path
+    use_scans: bool = False  # evaluation: read the noisy scan where a document has one
+
+    def recording_path(self) -> Path:
+        name = self.recording or self.run_id
+        if name.endswith(".jsonl"):
+            return Path(name)
+        return ROOT / "data" / "recordings" / f"{name}.jsonl"
 
     def month(self) -> MonthInput:
         return MonthInput(
@@ -184,6 +192,12 @@ def demo_script(month: MonthInput) -> Any:
         image = hashlib.sha256(render_page_png(pdf)).hexdigest()
         if image not in answers:
             answers[image] = _extraction_answer(b, pdf_text_layer(pdf))
+    return scripted_model(answers)
+
+
+def scripted_model(answers: dict[str, str]) -> Any:
+    """A fake for every prompt of the graph. ``answers``: sha256 of an image -> the JSON the
+    reader returns for it. Rules: cite the first passage; plan the policy's first action."""
     log = os.environ.get(CALL_LOG_ENV)
     lock = threading.Lock()
     policy = default_policy()
@@ -263,6 +277,23 @@ class _CrashingClient:
         return result
 
 
+class _ObservingClient:
+    """Same surface as LLMClient; reports every answer used (paid, recorded or fake)."""
+
+    def __init__(self, inner: Any, observe: Any) -> None:
+        self.inner, self.observe = inner, observe
+        self.backend = inner.backend
+
+    @property
+    def model_id(self) -> str:
+        return self.inner.model_id
+
+    def complete(self, purpose: str, *args: Any, **kwargs: Any):
+        result = self.inner.complete(purpose, *args, **kwargs)
+        self.observe(purpose, result, self.backend)
+        return result
+
+
 # --- building and running -------------------------------------------------------------------------
 
 
@@ -275,7 +306,12 @@ class RunResult:
 
 
 def _clients(
-    cfg: RunConfig, repo: Any, budget: RunBudget, tracer: Tracer, script: Any = None
+    cfg: RunConfig,
+    repo: Any,
+    budget: RunBudget,
+    tracer: Tracer,
+    script: Any = None,
+    observe: Any = None,
 ) -> dict[str, Any]:
     cache = PaidCallCache(repo)
     common = dict(run_budget=budget, cache=cache, tracer=tracer, run_id=cfg.run_id)
@@ -285,9 +321,9 @@ def _clients(
         one = LLMClient(backend, mode="fake", **common)
         clients = {"extract": one, "text": one, "escalation": None}
     else:
-        from agent_orchestrator.llm.recording import Recorder
-
-        recorder = Recorder(ROOT / "data" / "recordings" / f"{cfg.recording or cfg.run_id}.jsonl")
+        recorder = Recorder(cfg.recording_path())
+        if cfg.mode == "live":
+            common["cache"] = RecordedCache(cache, recorder)
         spend = SpendLedger(ROOT / ".spend" / "ledger.jsonl", caps={
             "bedrock": float(os.environ.get("LIVE_BUDGET_USD", "5")),
             "anthropic": float(os.environ.get("ANTHROPIC_BUDGET_USD", "3")),
@@ -311,6 +347,8 @@ def _clients(
             if cfg.provider == "anthropic"
             else client("BEDROCK_VISION_ESCALATION_MODEL_ID", "apac.amazon.nova-pro-v1:0"),
         }
+    if observe is not None:
+        clients = {k: _ObservingClient(v, observe) if v else None for k, v in clients.items()}
     crash = os.environ.get(CRASH_ENV, "").strip()
     if crash:
         counter = _CrashCounter(int(crash))
@@ -319,21 +357,26 @@ def _clients(
 
 
 def build_deps(
-    cfg: RunConfig, repo: Any, runs_dir: Path, db_path: Path, script: Any = None
+    cfg: RunConfig,
+    repo: Any,
+    runs_dir: Path,
+    db_path: Path,
+    script: Any = None,
+    observe: Any = None,
 ) -> Deps:
     budget = RunBudget(usd=cfg.budget_usd, tokens=cfg.budget_tokens, seconds=cfg.budget_seconds)
     usd, tokens = run_spend(repo, cfg.run_id)
     if usd or tokens:
         budget.record(usd, tokens)  # a resumed run continues the same budget
     tracer = Tracer(cfg.run_id, repo, span_prefix=f"p{uuid.uuid4().hex[:6]}-")
-    clients = _clients(cfg, repo, budget, tracer, script)
+    clients = _clients(cfg, repo, budget, tracer, script, observe)
     guard, _ = load_guard()
     retriever, _ = load_retriever(prefer_adapter=cfg.use_rag)
     return Deps(
         run_id=cfg.run_id, month=cfg.month(), repo=repo, guard=guard, retriever=retriever,
         cache=SqliteCache(db_path), extract_client=clients["extract"],
         text_client=clients["text"], escalation_client=clients["escalation"], budget=budget,
-        tracer=tracer, policy=default_policy(), runs_dir=runs_dir,
+        tracer=tracer, policy=default_policy(), runs_dir=runs_dir, use_scans=cfg.use_scans,
     )  # fmt: skip
 
 
@@ -346,12 +389,17 @@ def _graph_config(cfg: RunConfig) -> dict[str, Any]:
 
 
 def _drive(
-    cfg: RunConfig, db_path: Path, runs_dir: Path, graph_input: Any, script: Any = None
+    cfg: RunConfig,
+    db_path: Path,
+    runs_dir: Path,
+    graph_input: Any,
+    script: Any = None,
+    observe: Any = None,
 ) -> RunResult:
     repo = ThreadRepo(db_path)
     saver, saver_conn = checkpointer(db_path)
     try:
-        deps = build_deps(cfg, repo, runs_dir, db_path, script)
+        deps = build_deps(cfg, repo, runs_dir, db_path, script, observe)
         app = compile_graph(deps, saver)
         config = _graph_config(cfg)
         if graph_input is RESUME:
@@ -379,7 +427,12 @@ def _drive(
 
 
 def start_run(
-    cfg: RunConfig, *, db_path: Path = DEFAULT_DB, runs_dir: Path = DEFAULT_RUNS, script: Any = None
+    cfg: RunConfig,
+    *,
+    db_path: Path = DEFAULT_DB,
+    runs_dir: Path = DEFAULT_RUNS,
+    script: Any = None,
+    observe: Any = None,
 ):
     db_path, runs_dir = Path(db_path), Path(runs_dir)
     cfg.save(runs_dir)
@@ -396,7 +449,7 @@ def start_run(
     return _drive(cfg, db_path, runs_dir, initial_state(
         run_id=cfg.run_id, business_id=cfg.business_id, period=cfg.period,
         policy_version=policy_version(default_policy()),
-     ), script)  # fmt: skip
+    ), script, observe)  # fmt: skip
 
 
 def resume_run(

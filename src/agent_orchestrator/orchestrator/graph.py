@@ -108,6 +108,7 @@ class Deps:
     email_client: Any = None
     summary_client: Any = None
     languages: dict[str, str] = field(default_factory=dict)
+    use_scans: bool = False  # read X.scan.jpg instead of X.pdf where it exists (evaluation)
     # One lock per mismatch type: two branches never research the same type at once, so the
     # second one finds the first one's cached summary (and the call count is deterministic).
     research_locks: dict[str, threading.Lock] = field(
@@ -165,8 +166,13 @@ def build_graph(deps: Deps) -> StateGraph:
 
     def extract_one(task: ExtractTask) -> dict[str, Any]:
         with t.span("extraction", task["pdf_file"]) as s:
+            source = deps.pdf_base / task["pdf_file"]
+            scan = source.with_suffix(".scan.jpg")
+            if deps.use_scans and scan.is_file():
+                source = scan  # a real scan has no text layer, so none is scanned either
             ex = extract_invoice(
-                deps.pdf_base / task["pdf_file"],
+                source,
+                image_path=source if source == scan else None,
                 client=deps.extract_client,
                 guard=deps.guard,
                 buyer_gstin=task["buyer_gstin"],

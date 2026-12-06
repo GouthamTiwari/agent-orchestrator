@@ -11,12 +11,33 @@ from __future__ import annotations
 import json
 import threading
 from pathlib import Path
+from typing import Any
 
 from agent_orchestrator.llm.types import LLMResult
 
 
 class RecordingMissing(LookupError):
     """Replay mode found no recording for this request."""
+
+
+class RecordedCache:
+    """The paid-call ledger, then the recording. A live run uses it so an answer that is
+    already recorded (an earlier step, or a run that stopped halfway) is never paid again."""
+
+    def __init__(self, ledger: Any, recorder: Recorder) -> None:
+        self.ledger, self.recorder = ledger, recorder
+
+    def get(self, req_hash: str) -> LLMResult | None:
+        hit = self.ledger.get(req_hash)
+        if hit is None:
+            try:
+                hit = self.recorder.lookup(req_hash)
+            except RecordingMissing:
+                return None
+        return hit
+
+    def put(self, result: LLMResult, purpose: str, run_id: str | None = None) -> bool:
+        return self.ledger.put(result, purpose, run_id)
 
 
 class Recorder:

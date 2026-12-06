@@ -35,6 +35,7 @@ from agent_orchestrator.interfaces.stubs import (
 from agent_orchestrator.models import InjectionResult, RuleSnippet
 
 log = logging.getLogger("agent_orchestrator.interfaces")
+ROOT = Path(__file__).resolve().parents[3]
 
 
 class AdapterUnavailable(RuntimeError):
@@ -110,6 +111,8 @@ def load_regrag_env(path: str | None = None) -> int:
     path = path or os.environ.get(REGRAG_ENV_VAR, "").strip()
     if not path:
         return 0
+    if not Path(path).is_file() and (ROOT / path).is_file():
+        path = str(ROOT / path)  # a relative path means relative to this repository
     if not Path(path).is_file():
         raise AdapterUnavailable(f"{REGRAG_ENV_VAR} points to a missing file")
     from dotenv import dotenv_values
