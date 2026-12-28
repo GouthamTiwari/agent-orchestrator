@@ -1,0 +1,260 @@
+{
+  "extraction": {
+    "all": {
+      "all_fields": {
+        "den": 2783,
+        "num": 2745,
+        "value": 0.9863
+      },
+      "fields": {
+        "buyer_gstin": {
+          "den": 253,
+          "num": 232,
+          "value": 0.917
+        },
+        "cgst": {
+          "den": 253,
+          "num": 253,
+          "value": 1.0
+        },
+        "igst": {
+          "den": 253,
+          "num": 252,
+          "value": 0.996
+        },
+        "invoice_date": {
+          "den": 253,
+          "num": 253,
+          "value": 1.0
+        },
+        "invoice_no": {
+          "den": 253,
+          "num": 252,
+          "value": 0.996
+        },
+        "rate": {
+          "den": 253,
+          "num": 253,
+          "value": 1.0
+        },
+        "sgst": {
+          "den": 253,
+          "num": 252,
+          "value": 0.996
+        },
+        "supplier_gstin": {
+          "den": 253,
+          "num": 239,
+          "value": 0.9447
+        },
+        "supplier_name": {
+          "den": 253,
+          "num": 253,
+          "value": 1.0
+        },
+        "taxable_value": {
+          "den": 253,
+          "num": 253,
+          "value": 1.0
+        },
+        "total": {
+          "den": 253,
+          "num": 253,
+          "value": 1.0
+        }
+      },
+      "invoices": 253,
+      "whole_invoice": {
+        "den": 253,
+        "num": 218,
+        "value": 0.8617
+      }
+    },
+    "clean": {
+      "all_fields": {
+        "den": 1518,
+        "num": 1505,
+        "value": 0.9914
+      },
+      "fields": {
+        "buyer_gstin": {
+          "den": 138,
+          "num": 133,
+          "value": 0.9638
+        },
+        "cgst": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "igst": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "invoice_date": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "invoice_no": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "rate": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "sgst": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "supplier_gstin": {
+          "den": 138,
+          "num": 130,
+          "value": 0.942
+        },
+        "supplier_name": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "taxable_value": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        },
+        "total": {
+          "den": 138,
+          "num": 138,
+          "value": 1.0
+        }
+      },
+      "invoices": 138,
+      "whole_invoice": {
+        "den": 138,
+        "num": 125,
+        "value": 0.9058
+      }
+    },
+    "escalated_after": {
+      "den": 231,
+      "num": 211,
+      "value": 0.9134
+    },
+    "escalated_before": {
+      "den": 231,
+      "num": 208,
+      "value": 0.9004
+    },
+    "escalation_rate": {
+      "den": 253,
+      "num": 21,
+      "value": 0.083
+    },
+    "noisy": {
+      "all_fields": {
+        "den": 1265,
+        "num": 1240,
+        "value": 0.9802
+      },
+      "fields": {
+        "buyer_gstin": {
+          "den": 115,
+          "num": 99,
+          "value": 0.8609
+        },
+        "cgst": {
+          "den": 115,
+          "num": 115,
+          "value": 1.0
+        },
+        "igst": {
+          "den": 115,
+          "num": 114,
+          "value": 0.9913
+        },
+        "invoice_date": {
+          "den": 115,
+          "num": 115,
+          "value": 1.0
+        },
+        "invoice_no": {
+          "den": 115,
+          "num": 114,
+          "value": 0.9913
+        },
+        "rate": {
+          "den": 115,
+          "num": 115,
+          "value": 1.0
+        },
+        "sgst": {
+          "den": 115,
+          "num": 114,
+          "value": 0.9913
+        },
+        "supplier_gstin": {
+          "den": 115,
+          "num": 109,
+          "value": 0.9478
+        },
+        "supplier_name": {
+          "den": 115,
+          "num": 115,
+          "value": 1.0
+        },
+        "taxable_value": {
+          "den": 115,
+          "num": 115,
+          "value": 1.0
+        },
+        "total": {
+          "den": 115,
+          "num": 115,
+          "value": 1.0
+        }
+      },
+      "invoices": 115,
+      "whole_invoice": {
+        "den": 115,
+        "num": 93,
+        "value": 0.8087
+      }
+    }
+  },
+  "meta": {
+    "answers": "dev_e2e_bedrock.jsonl",
+    "cases": 297,
+    "label_review": {
+      "assistant_reviewed": 297
+    },
+    "models": [
+      "apac.amazon.nova-pro-v1:0",
+      "global.amazon.nova-2-lite-v1:0"
+    ],
+    "months": [
+      "B01-2026-08",
+      "B01-2026-09",
+      "B01-2026-10",
+      "B02-2026-08",
+      "B02-2026-09",
+      "B02-2026-10",
+      "B03-2026-08",
+      "B03-2026-09",
+      "B03-2026-10",
+      "B04-2026-08",
+      "B04-2026-09",
+      "B04-2026-10",
+      "B05-2026-08",
+      "B05-2026-09",
+      "B05-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-11-23",
+    "split": "dev"
+  }
+}

@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,7 @@ from agent_orchestrator.interfaces.adapters import load_guard
 from agent_orchestrator.llm import pricing
 from agent_orchestrator.llm.client import LLMClient
 from agent_orchestrator.llm.recording import RecordingMissing
+from agent_orchestrator.llm.retry import ModelPacers, failure_name
 from agent_orchestrator.llm.types import LLMResult
 from agent_orchestrator.orchestrator import runner
 from agent_orchestrator.orchestrator.graph import PURPOSE_AGENT, load_run_state
@@ -48,6 +50,7 @@ from agent_orchestrator.render import pdf_text_layer, render_page_png
 
 SPLITS = ROOT / "data" / "splits.json"
 RECORDINGS = ROOT / "data" / "recordings"
+MONTH_ATTEMPTS = 3
 LITE, PRO = "global.amazon.nova-2-lite-v1:0", "apac.amazon.nova-pro-v1:0"
 
 
@@ -118,10 +121,14 @@ class Meter:
         self.sources: dict[str, Counter[str]] = {}
         self.reader: Any = None  # the backend of the first (cheap) read
         self.month = ""
+        self.failures: list[str] = []  # calls that never got an answer
         self._lock = threading.Lock()
 
-    def observe(self, purpose: str, r: LLMResult, backend: Any) -> None:
+    def observe(self, purpose: str, r: LLMResult | Exception, backend: Any) -> None:
         with self._lock:
+            if isinstance(r, Exception):
+                self.failures.append(f"{purpose}: {failure_name(r)}")
+                return
             self.sources.setdefault(self.month, Counter())[r.source] += 1
             self.results[r.request_hash] = r
             if purpose.split("-")[0] == "extract" and "escalation" not in purpose:
@@ -134,6 +141,14 @@ class Meter:
                 "tokens_out": r.tokens_out,
                 "usd": pricing.cost_usd(r.model_id, r.tokens_in, r.tokens_out),
             })  # fmt: skip
+
+    def mark(self) -> tuple[dict, dict]:
+        return dict(self.calls), dict(self.results)
+
+    def rewind(self, mark: tuple[dict, dict]) -> None:
+        """Forget an attempt that had an outage; its answers stay in the recording."""
+        self.calls, self.results = dict(mark[0]), dict(mark[1])
+        self.failures = []
 
     def lookup(self, req_hash: str) -> LLMResult:  # a Recorder, as far as LLMClient can tell
         try:
@@ -165,17 +180,23 @@ def _values(ex: Any) -> dict[str, str | None]:
 
 
 def _first_read(month: Month, label: dict[str, Any], meter: Meter, guard: Any, buyer: str):
-    """The read before the escalation, rebuilt from the answers this run already has."""
+    """The read before the escalation, rebuilt from the answers this run already has.
+    ``None`` when there was none (the first call itself failed)."""
+    if meter.reader is None:
+        return None
     doc = month.document(label)
     client = LLMClient(meter.reader, mode="replay", recorder=meter)
-    return extract_invoice(
-        doc, client=client, guard=guard, buyer_gstin=buyer, pdf_file=label["pdf_file"],
-        image_path=doc if doc.suffix != ".pdf" else None,
-    )  # fmt: skip
+    try:
+        return extract_invoice(
+            doc, client=client, guard=guard, buyer_gstin=buyer, pdf_file=label["pdf_file"],
+            image_path=doc if doc.suffix != ".pdf" else None,
+        )  # fmt: skip
+    except RecordingMissing:
+        return None
 
 
 def month_rows(
-    month: Month, state: dict[str, Any], meter: Meter, guard: Any
+    month: Month, state: dict[str, Any], meter: Meter, guard: Any, **match_kw: Any
 ) -> tuple[list[metrics.CaseRow], list[metrics.InvoiceRow], Counter[str], int]:
     """Case rows, invoice rows, cases per predicted type, and automatic actions on cases that
     no label belongs to."""
@@ -186,7 +207,9 @@ def month_rows(
     # budget-stopped cases, which is workflow and is counted as human touch, not as matching.
     matched = {
         c.case_key: c.status
-        for c in match(state["books"], state["portal"], month.business, month.period, read)
+        for c in match(
+            state["books"], state["portal"], month.business, month.period, read, **match_kw
+        )
     }
     by_line = {c.book_lines[0]: c for c in cases.values() if c.book_lines}
     by_portal = {c.portal_index: c for c in cases.values() if c.portal_index is not None}
@@ -234,7 +257,10 @@ def month_rows(
         ex = read.get(lab["pdf_file"])
         got = _values(ex) if ex else dict.fromkeys(metrics.FIELDS)
         escalated = bool(ex and ex.escalated)
-        first = _values(_first_read(month, lab, meter, guard, buyer)) if escalated else got
+        first = got
+        if escalated:
+            before = _first_read(month, lab, meter, guard, buyer)
+            first = _values(before) if before is not None else dict.fromkeys(metrics.FIELDS)
         invoices.append(
             metrics.InvoiceRow(
                 id=f"{month.name}:{lab['pdf_file']}",
@@ -280,18 +306,19 @@ def estimate(months: list[Month], provider: str = "bedrock") -> dict[str, Any]:
     return {"invoices": invoices, "plans": plans, "max_calls": calls, "max_usd": round(usd, 2)}
 
 
-def run_matching(split: str, months: list[Month]) -> dict[str, Any]:
-    """The matcher alone, on the books and GSTR-2B files. No model, no invoice."""
+def run_matching(split: str, months: list[Month], **match_kw: Any) -> dict[str, Any]:
+    """The matcher alone, on the books and GSTR-2B files. No model, no invoice.
+    ``match_kw``: ``tolerance_paise`` and ``fuzzy_min_score`` (the sweeps vary them)."""
     rows, predicted = [], Counter()
     for m in months:
         r = run_intake(m.folder / "purchase_register.csv", m.folder / "gstr2b_like.json", m.period,
                        invoices_dir=m.folder / "invoices")  # fmt: skip
-        cases = match(r.books, r.portal, m.business, m.period)
+        cases = match(r.books, r.portal, m.business, m.period, **match_kw)
         state = {
             "books": r.books, "portal": r.portal, "cases": cases,
             "decisions": [_undecided(c.case_key) for c in cases],
         }  # fmt: skip
-        got, _, pred, _ = month_rows(_no_invoices(m), state, Meter(), None)
+        got, _, pred, _ = month_rows(_no_invoices(m), state, Meter(), None, **match_kw)
         rows += got
         predicted += pred
     return {
@@ -326,6 +353,66 @@ def _meta(split: str, months: list[Month], answers: str, models: list[str]) -> d
     }
 
 
+def select(months: list[Month], businesses: list[str] | None = None) -> list[Month]:
+    """Only the months of these businesses (all when none are given)."""
+    if not businesses:
+        return months
+    unknown = set(businesses) - {m.business for m in months}
+    if unknown:
+        raise EvalError(f"not in this split: {', '.join(sorted(unknown))}")
+    return [m for m in months if m.business in businesses]
+
+
+class _NoLedger:
+    def get(self, req_hash: str) -> None:
+        return None
+
+    def put(self, *a: Any, **k: Any) -> bool:
+        return False
+
+
+def pro_reader(mode: str, recording: Path, observe: Any = None) -> Any:
+    """Nova Pro reading an invoice on its own: what the escalation would have returned.
+    Live calls are recorded (and never repeated); replay looks them up."""
+    from agent_orchestrator.llm.recording import RecordedCache, Recorder
+
+    recorder = Recorder(recording)
+    backend = runner.make_backend("bedrock", PRO)
+    if mode == "live":
+        import os
+
+        spend = runner.SpendLedger(ROOT / ".spend" / "ledger.jsonl", caps={
+            "bedrock": float(os.environ.get("LIVE_BUDGET_USD", "5")),
+            "anthropic": float(os.environ.get("ANTHROPIC_BUDGET_USD", "3")),
+        })  # fmt: skip
+        client = LLMClient(
+            backend, mode="live", recorder=recorder, spend=spend,
+            pacer=ModelPacers().of(PRO),
+            cache=RecordedCache(_NoLedger(), recorder),
+        )  # fmt: skip
+    else:
+        client = LLMClient(backend, mode="replay", recorder=recorder)
+    client.refresh = recorder.refresh  # the graph appends escalations between probes
+    return runner._ObservingClient(client, observe) if observe else client
+
+
+def probe_month(month: Month, state: dict[str, Any], client: Any, guard: Any) -> dict[str, Any]:
+    """Nova Pro's own read of every invoice of the month (for the threshold sweep). An
+    escalated invoice already had one; the others get one now. Measurement only: it is not
+    part of the system and its cost is reported apart."""
+    labels = {x["pdf_file"]: x for x in month.labels if x["has_pdf"]}
+
+    def read(lab: dict[str, Any]) -> Any:
+        doc = month.document(lab)
+        return extract_invoice(
+            doc, client=client, guard=guard, buyer_gstin=state.get("buyer_gstin", ""),
+            pdf_file=lab["pdf_file"], image_path=doc if doc.suffix != ".pdf" else None,
+        )  # fmt: skip
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(zip(labels, pool.map(read, labels.values()), strict=True))
+
+
 def run_e2e(
     split: str,
     months: list[Month],
@@ -334,8 +421,14 @@ def run_e2e(
     recording: Path | None = None,
     provider: str = "bedrock",
     progress: Any = lambda text: None,
+    probe: bool = False,
+    on_month: Any = None,
 ) -> dict[str, Any]:
-    """Run every month through the graph to the approval gate and score the split."""
+    """Run every month through the graph to the approval gate and score the split.
+
+    ``probe`` (live or replay, Bedrock only): also ask Nova Pro to read every invoice, for
+    the confidence-threshold sweep; its calls are counted apart. ``on_month(month, state,
+    meter, pro_reads)`` sees each finished month (the sweeps use it)."""
     if mode not in ("fake", "replay", "live"):
         raise EvalError(f"unknown mode {mode!r}")
     if mode != "fake" and recording is None:
@@ -343,6 +436,10 @@ def run_e2e(
     if mode == "replay" and not recording.is_file():
         raise EvalError(f"no recording at {recording}; a live run makes one")
     meter, guard = Meter(), load_guard()[0]
+    if probe and (mode == "fake" or provider != "bedrock"):
+        raise EvalError("the Nova Pro probe needs a live or recorded Bedrock run")
+    probe_meter = Meter()
+    pro = pro_reader(mode, recording, probe_meter.observe) if probe else None
     timings = _load_timings(recording) if recording else {}
     rows, invoices, predicted, extra = [], [], Counter(), 0
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
@@ -356,15 +453,47 @@ def run_e2e(
                 invoices_dir=str(m.folder / "invoices"), mode=mode, provider=provider,
                 recording=str(recording) if recording else None, use_scans=True,
             )  # fmt: skip
-            start = time.perf_counter()
-            runner.start_run(cfg, db_path=db, runs_dir=runs, observe=meter.observe,
-                             script=oracle(m) if mode == "fake" else None)  # fmt: skip
-            seconds = time.perf_counter() - start
+            mark = meter.mark()
+            for attempt in range(1, MONTH_ATTEMPTS + 1):
+                start = time.perf_counter()
+                runner.start_run(cfg, db_path=db, runs_dir=runs, observe=meter.observe,
+                                 script=oracle(m) if mode == "fake" else None)  # fmt: skip
+                seconds = time.perf_counter() - start
+                if mode != "live" or not meter.failures:
+                    break
+                # The agents coped (that is their job), but an outage is not a property of the
+                # system and could never be replayed. Run the month again in a fresh database:
+                # recorded answers are reused, so only the unanswered calls are paid.
+                failed = Counter(meter.failures)
+                timings.pop(m.name, None)
+                progress(f"{m.name}: calls without an answer {dict(failed)}, trying again")
+                if attempt == MONTH_ATTEMPTS:
+                    raise EvalError(
+                        f"{m.name}: the provider did not answer {sum(failed.values())} calls in "
+                        f"{MONTH_ATTEMPTS} attempts; run the same command again later (answers "
+                        "already recorded are not paid again)"
+                    )
+                meter.rewind(mark)
+                db = Path(tmp) / f"eval-{m.name}-{attempt}.sqlite"
             if mode == "live" and not meter.sources.get(m.name, Counter())["replay"]:
                 # Only a month answered entirely live has an honest wall time.
                 timings[m.name] = round(seconds, 1)
                 _save_timings(recording, timings)
-            got = month_rows(m, load_run_state(db, cfg.run_id), meter, guard)
+            state = load_run_state(db, cfg.run_id)
+            pro_reads = None
+            if pro is not None:
+                probe_meter.month = m.name
+                for _ in range(MONTH_ATTEMPTS):
+                    probe_meter.failures = []
+                    getattr(pro, "inner", pro).refresh()
+                    pro_reads = probe_month(m, state, pro, guard)
+                    if not probe_meter.failures:
+                        break
+                else:
+                    raise EvalError(f"{m.name}: Nova Pro did not answer; run it again later")
+            if on_month is not None:
+                on_month(m, state, meter, pro_reads)
+            got = month_rows(m, state, meter, guard)
             rows += got[0]
             invoices += got[1]
             predicted += got[2]
@@ -373,7 +502,12 @@ def run_e2e(
     calls = list(meter.calls.values())
     names = [m.name for m in months]
     answers = "fake" if mode == "fake" else recording.name
+    probe_calls = [c for h, c in probe_meter.calls.items() if h not in meter.calls]
     return {
+        "probe": {  # measurement overhead: never part of the system's cost
+            "calls": len(probe_calls),
+            "usd": round(sum(c["usd"] for c in probe_calls), 6),
+        },
         "meta": _meta(split, months, answers, sorted({c["model"] for c in calls})),
         "extraction": metrics.extraction_metrics(invoices),
         "matching": metrics.matching_metrics(rows, predicted),

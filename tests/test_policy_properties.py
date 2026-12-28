@@ -141,6 +141,33 @@ proposals = st.builds(
 )
 
 
+@pytest.mark.parametrize(
+    ("mismatch", "action"),
+    [
+        ("missing_in_2b", "chase_supplier_and_hold_itc"),
+        ("none", "none"),
+        ("rounding_within_tolerance", "none"),
+        ("invoice_no_format_difference", "none"),
+    ],
+)
+def test_nothing_is_automatic_without_a_book_line(mismatch, action):
+    """Found by the property below in Task 18: a case with no line in our books. The matcher
+    never makes one of these types without a line; the policy must not rely on that."""
+    read = ExtractedInvoice(
+        pdf_file="invoices/a.pdf", model_id="m", escalated=False,
+        **dict.fromkeys(FIELDS, FieldValue(value="x", confidence=1.0)),
+        min_critical_confidence=1.0,
+    )  # fmt: skip
+    p = ProposedAction(case_key=KEY, action=action, reason="", proposer="rule")
+    for lines, outcome in (([], "require_approval"), ([1], "auto_allow")):
+        c = Case(
+            case_key=KEY, business_id="B", period="2026-10", mismatch_type=mismatch,
+            status="matched", book_lines=lines, portal_index=None, pdf_file="invoices/a.pdf",
+            match_pass="exact", match_score=0.0, itc_at_risk_paise=0, facts_hash="f" * 16,
+        )  # fmt: skip
+        assert decide(c, p, extraction=read, now=NOW).outcome == outcome
+
+
 @settings(max_examples=EXAMPLES, deadline=None)
 @given(cases, proposals, extractions, st.booleans(), st.booleans())
 def test_auto_allow_only_when_the_oracle_agrees(c, p, ex, budget, fallback):

@@ -56,6 +56,11 @@ class Recorder:
                         self._cache[row["request_hash"]] = row
         return self._cache
 
+    def refresh(self) -> None:
+        """Forget what was read, so answers another writer appended since are seen."""
+        with self._lock:
+            self._cache = None
+
     def lookup(self, req_hash: str) -> LLMResult:
         with self._lock:
             row = self._load().get(req_hash)

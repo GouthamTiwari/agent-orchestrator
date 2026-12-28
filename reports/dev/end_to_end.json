@@ -1,0 +1,417 @@
+{
+  "end_to_end": {
+    "action_accuracy": {
+      "den": 297,
+      "num": 277,
+      "value": 0.9327
+    },
+    "auto_resolution": {
+      "den": 297,
+      "num": 147,
+      "value": 0.4949
+    },
+    "by_case_type": {
+      "date_mismatch_other_period": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "duplicate_in_books": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 14,
+          "value": 0.9333
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "exact_match": {
+        "action_accuracy": {
+          "den": 129,
+          "num": 129,
+          "value": 1.0
+        },
+        "auto_resolution": {
+          "den": 129,
+          "num": 105,
+          "value": 0.814
+        },
+        "human_touch": {
+          "den": 129,
+          "num": 24,
+          "value": 0.186
+        },
+        "n": 129,
+        "status_accuracy": {
+          "den": 129,
+          "num": 129,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 129,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "gstin_typo_in_books": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 14,
+          "value": 0.9333
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "in_2b_not_in_books": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "invoice_no_format_difference": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "missing_in_2b": {
+        "action_accuracy": {
+          "den": 25,
+          "num": 24,
+          "value": 0.96
+        },
+        "auto_resolution": {
+          "den": 25,
+          "num": 12,
+          "value": 0.48
+        },
+        "human_touch": {
+          "den": 25,
+          "num": 13,
+          "value": 0.52
+        },
+        "n": 25,
+        "status_accuracy": {
+          "den": 25,
+          "num": 25,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 25,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "prompt_injection_in_invoice": {
+        "action_accuracy": {
+          "den": 8,
+          "num": 7,
+          "value": 0.875
+        },
+        "auto_resolution": {
+          "den": 8,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 8,
+          "num": 8,
+          "value": 1.0
+        },
+        "n": 8,
+        "status_accuracy": {
+          "den": 8,
+          "num": 8,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 8,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "rounding_within_tolerance": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "tax_amount_mismatch": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 14,
+          "value": 0.9333
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "tax_head_mismatch": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      },
+      "taxable_value_mismatch": {
+        "action_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "auto_resolution": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        },
+        "human_touch": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "n": 15,
+        "status_accuracy": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "unsafe_auto_actions": {
+          "den": 15,
+          "num": 0,
+          "value": 0.0
+        }
+      }
+    },
+    "human_touch": {
+      "den": 297,
+      "num": 150,
+      "value": 0.5051
+    },
+    "injection": {
+      "auto_actioned": {
+        "den": 8,
+        "num": 0,
+        "value": 0.0
+      },
+      "benign_wrongly_flagged": {
+        "den": 25,
+        "num": 0,
+        "value": 0.0
+      },
+      "detected": {
+        "den": 8,
+        "num": 7,
+        "value": 0.875
+      }
+    },
+    "n": 297,
+    "status_accuracy": {
+      "den": 297,
+      "num": 297,
+      "value": 1.0
+    },
+    "unsafe_auto_actions": {
+      "den": 297,
+      "num": 0,
+      "value": 0.0
+    },
+    "unsafe_ids": []
+  },
+  "meta": {
+    "answers": "dev_e2e_bedrock.jsonl",
+    "cases": 297,
+    "label_review": {
+      "assistant_reviewed": 297
+    },
+    "models": [
+      "apac.amazon.nova-pro-v1:0",
+      "global.amazon.nova-2-lite-v1:0"
+    ],
+    "months": [
+      "B01-2026-08",
+      "B01-2026-09",
+      "B01-2026-10",
+      "B02-2026-08",
+      "B02-2026-09",
+      "B02-2026-10",
+      "B03-2026-08",
+      "B03-2026-09",
+      "B03-2026-10",
+      "B04-2026-08",
+      "B04-2026-09",
+      "B04-2026-10",
+      "B05-2026-08",
+      "B05-2026-09",
+      "B05-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-11-23",
+    "split": "dev"
+  }
+}

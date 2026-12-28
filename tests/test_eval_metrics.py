@@ -7,18 +7,14 @@ import os
 from functools import partial
 
 import pytest
+from conftest import StubBedrock
 from typer.testing import CliRunner
 
 from agent_orchestrator import cli
-from agent_orchestrator.agents import extraction as extraction_agent
-from agent_orchestrator.eval import generate as gen
 from agent_orchestrator.eval import metrics, report
 from agent_orchestrator.eval import run as ev
 from agent_orchestrator.eval.metrics import CaseRow, InvoiceRow
 from agent_orchestrator.interfaces import adapters
-from agent_orchestrator.llm.budget import SpendLedger
-from agent_orchestrator.llm.fake import RawAnswer
-from agent_orchestrator.orchestrator import runner
 
 
 def r(value, num, den):
@@ -200,17 +196,6 @@ def test_robustness_counts():
 # --- the runner on a small generated split --------------------------------------------------------
 
 
-@pytest.fixture(scope="module")
-def small(tmp_path_factory):
-    """One business, two months, rendered (this seed has no Hindi invoice, so CI can do it)."""
-    d = tmp_path_factory.mktemp("small")
-    cfg = {**gen.load_config(), "businesses": 1, "periods": ["2026-08", "2026-09"]}
-    gen.generate(cfg, out_dir=d / "data", labels_dir=d / "labels", overrides_path=d / "none")
-    splits = d / "splits.json"
-    splits.write_text(json.dumps({"dev": ["B01"], "test": []}), "utf-8")
-    return ev.load_months("dev", d / "data", splits, d / "labels")
-
-
 def test_the_fake_run_scores_a_perfect_reader_perfectly(small):
     res = ev.run_e2e("dev", small, "fake")
     n = sum(len(m.labels) for m in small)
@@ -223,49 +208,6 @@ def test_the_fake_run_scores_a_perfect_reader_perfectly(small):
     assert noisy["invoices"] > 0 and noisy["whole_invoice"]["value"] == 1.0
     assert res["matching"]["correct"]["num"] == n
     assert ev.run_matching("dev", small)["matching"] == res["matching"]
-
-
-class StubBedrock:
-    """Stands in for Nova: 1,000 tokens in, 200 out per call. The cheap model misreads one
-    noisy invoice with low confidence, so it is escalated; the strong one reads it right."""
-
-    provider = "bedrock"
-    calls = 0
-
-    def __init__(self, model_id, scripts, hard):
-        self.model_id, self.scripts, self.hard = model_id, scripts, hard
-
-    def invoke(self, system, messages, max_tokens, temperature):
-        type(self).calls += 1
-        for script in self.scripts:
-            try:
-                text = script(system, messages)
-                break
-            except KeyError:  # an invoice of another month
-                continue
-        if system == extraction_agent.SYSTEM_PROMPT and self.model_id == ev.LITE:
-            image = next(p for p in messages[0].parts if not isinstance(p, str))
-            if image.data == self.hard:
-                data = json.loads(text)
-                data["invoice_no"] = {"value": "XX/1", "confidence": 0.4}
-                text = json.dumps(data)
-        return RawAnswer(text, 1000, 200)
-
-
-@pytest.fixture
-def stub_live(small, tmp_path, monkeypatch):
-    scripts = [ev.oracle(m) for m in small]
-    noisy = next(x for x in small[0].labels if x["image_file"] and not x["injection"])
-    hard = small[0].document(noisy).read_bytes()
-    StubBedrock.calls = 0
-    monkeypatch.setattr(runner, "make_backend", lambda p, model: StubBedrock(model, scripts, hard))
-    ledger = tmp_path / "spend.jsonl"
-    monkeypatch.setattr(runner, "SpendLedger", lambda path, caps: SpendLedger(ledger, caps=caps))
-    monkeypatch.setenv("LLM_REQUESTS_PER_SECOND", "1000")
-    for name in ("BEDROCK_VISION_MODEL_ID", "BEDROCK_TEXT_MODEL_ID",
-                 "BEDROCK_VISION_ESCALATION_MODEL_ID"):  # fmt: skip
-        monkeypatch.delenv(name, raising=False)
-    return tmp_path / "dev_e2e_bedrock.jsonl"
 
 
 def files(folder):
@@ -304,6 +246,63 @@ def test_a_live_run_never_pays_for_a_recorded_answer(small, stub_live):
     assert after[small[0].name] == timed[small[0].name]  # a replayed month keeps its real time
 
 
+def flaky(monkeypatch, outages):
+    """The first ``outages`` calls never get an answer (and are not paid)."""
+    real, left = StubBedrock.invoke, [outages]
+
+    def invoke(self, *args):
+        if left[0] > 0:
+            left[0] -= 1
+            raise ConnectionResetError("no answer")
+        return real(self, *args)
+
+    monkeypatch.setattr(StubBedrock, "invoke", invoke)
+    monkeypatch.setattr("agent_orchestrator.llm.retry.backoff_delay", lambda *a, **k: 0.0)
+
+
+def test_a_live_month_with_an_outage_is_run_again_and_stays_replayable(
+    small, stub_live, tmp_path, monkeypatch, caplog
+):
+    # Five attempts per call: the first call gives up, the month still finishes (its invoice
+    # goes to the stronger model), and without a second try the recording would have a hole.
+    monkeypatch.setenv("ORCH_MAX_CONCURRENCY", "1")
+    flaky(monkeypatch, outages=5)
+    notes = []
+    live = ev.run_e2e("dev", small[:1], "live", recording=stub_live, progress=notes.append)
+    assert "trying again" in notes[0] and "ConnectionResetError" in notes[0]
+    assert "failed after 4 retries: ConnectionResetError" in caplog.text
+    assert "no answer" not in caplog.text  # the type, never the message
+    again = ev.run_e2e("dev", small[:1], "replay", recording=stub_live)
+    report.write_reports(live, tmp_path / "live")
+    report.write_reports(again, tmp_path / "replay")
+    assert files(tmp_path / "live") == files(tmp_path / "replay")
+    assert live["cost"]["per_month"]["months_timed"] == 0  # its wall time would not be honest
+
+
+def test_a_lasting_outage_stops_the_live_run(small, stub_live, monkeypatch):
+    flaky(monkeypatch, outages=10**6)
+    with pytest.raises(ev.EvalError, match="did not answer .* run the same command again later"):
+        ev.run_e2e("dev", small[:1], "live", recording=stub_live)
+
+
+def test_the_probe_has_the_strong_model_read_every_invoice_and_costs_apart(small, stub_live):
+    seen = {}
+    live = ev.run_e2e("dev", small[:1], "live", recording=stub_live, probe=True,
+                      on_month=lambda m, state, meter, pro: seen.update(pro))  # fmt: skip
+    invoices = live["extraction"]["all"]["invoices"]
+    assert len(seen) == invoices and {e.model_id for e in seen.values()} == {ev.PRO}
+    # One invoice was escalated, so its Pro read is already paid and is not asked again.
+    assert live["probe"] == {"calls": invoices - 1, "usd": round((invoices - 1) * 0.001692, 6)}
+    plain = ev.run_e2e("dev", small[:1], "replay", recording=stub_live)
+    assert plain["cost"]["total"] == live["cost"]["total"] and plain["probe"]["calls"] == 0
+
+
+def test_only_the_chosen_businesses(small):
+    assert ev.select(small) == ev.select(small, ["B01"]) == small
+    with pytest.raises(ev.EvalError, match="not in this split: B09"):
+        ev.select(small, ["B01", "B09"])
+
+
 def test_a_missing_answer_stops_the_replay(small, stub_live):
     ev.run_e2e("dev", small[:1], "live", recording=stub_live)
     with pytest.raises(LookupError, match="no recording for request"):
@@ -332,9 +331,11 @@ def test_stale_or_missing_data_is_refused(small, tmp_path):
 def test_fake_numbers_never_land_among_the_committed_reports(small):
     res = ev.run_matching("dev", small)
     res["meta"]["answers"] = "fake"
+    committed = report.TMP.parent / "dev"
+    before = files(committed)
     with pytest.raises(report.FakeReportMisplaced):
-        report.write_reports(res, report.TMP.parent / "dev")
-    assert not (report.TMP.parent / "dev" / "matching.json").exists()
+        report.write_reports(res, committed)
+    assert files(committed) == before
 
 
 def test_cli_eval_smoke_on_the_fake_model(small, tmp_path, monkeypatch):

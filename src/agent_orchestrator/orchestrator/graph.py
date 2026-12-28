@@ -48,7 +48,13 @@ from agent_orchestrator.agents.reporter import (
 from agent_orchestrator.agents.research import CLEAN_TYPES, research_rules
 from agent_orchestrator.interfaces.protocols import Cache, Guard, RuleRetriever
 from agent_orchestrator.llm.budget import RunBudget
-from agent_orchestrator.models import ApprovalRecord, Case, Decision, ProposedAction
+from agent_orchestrator.models import (
+    ApprovalRecord,
+    Case,
+    Decision,
+    ExtractedInvoice,
+    ProposedAction,
+)
 from agent_orchestrator.orchestrator.state import (
     CHECKPOINT_TYPES,
     ExtractTask,
@@ -127,6 +133,39 @@ def _by_pdf(state: GraphState) -> dict[str, Any]:
 
 def _last_by_case(items: list[Any]) -> dict[str, Any]:
     return {x.case_key: x for x in items}
+
+
+def decide_case(
+    c: Case,
+    p: ProposedAction | None,
+    note: PlanNote | None,
+    ex: ExtractedInvoice | None,
+    policy: Policy,
+) -> tuple[Case, Decision]:
+    """One case through the policy, with its flags and status brought up to date. Pure."""
+    if p is None:  # cannot happen in a finished graph; fail closed if it does
+        p = ProposedAction(
+            case_key=c.case_key, action="escalate_human", reason="No proposal was made.",
+            proposer="rule",
+        )  # fmt: skip
+        note = PlanNote(case_key=c.case_key, fallback=True, flags=["planner_failed"])
+    stopped = bool((note and "budget_stop" in note.flags) or (ex and "budget_stop" in ex.checks))
+    flags = (
+        set(c.flags)
+        | set(note.flags if note else ())
+        | ({"budget_stop"} if stopped else set())
+        | ({"injection"} if ex is not None and ex.injection.flagged else set())
+    )
+    c = c.model_copy(
+        update={"flags": sorted(flags), "status": "needs_human" if stopped else c.status}
+    )
+    d = decide(
+        c, p, extraction=ex, policy=policy, budget_stopped=stopped,
+        fallback=bool(note and note.fallback),
+    )  # fmt: skip
+    if d.outcome == "block":  # nothing automatic; a person must look at it
+        c = c.model_copy(update={"status": "needs_human"})
+    return c, d
 
 
 def build_graph(deps: Deps) -> StateGraph:
@@ -243,29 +282,10 @@ def build_graph(deps: Deps) -> StateGraph:
         cases, decisions, approval_ids = [], [], []
         with t.span("policy") as s:
             for c in state["cases"]:
-                note = notes.get(c.case_key)
-                p = proposals.get(c.case_key)
-                if p is None:  # cannot happen in a finished graph; fail closed if it does
-                    p = ProposedAction(case_key=c.case_key, action="escalate_human",
-                                       reason="No proposal was made.", proposer="rule")  # fmt: skip
-                    note = PlanNote(case_key=c.case_key, fallback=True, flags=["planner_failed"])
                 ex = exs.get(c.pdf_file) if c.pdf_file else None
-                stopped = bool(
-                    (note and "budget_stop" in note.flags) or (ex and "budget_stop" in ex.checks)
+                c, d = decide_case(
+                    c, proposals.get(c.case_key), notes.get(c.case_key), ex, deps.policy
                 )
-                flags = (
-                    set(c.flags)
-                    | set(note.flags if note else ())
-                    | ({"budget_stop"} if stopped else set())
-                    | ({"injection"} if ex is not None and ex.injection.flagged else set())
-                )
-                c = c.model_copy(update={
-                    "flags": sorted(flags), "status": "needs_human" if stopped else c.status,
-                })  # fmt: skip
-                d = decide(c, p, extraction=ex, policy=deps.policy, budget_stopped=stopped,
-                           fallback=bool(note and note.fallback))  # fmt: skip
-                if d.outcome == "block":  # nothing automatic; a person must look at it
-                    c = c.model_copy(update={"status": "needs_human"})
                 deps.repo.record_decision(deps.run_id, d)
                 deps.repo.upsert_case(deps.run_id, c)
                 if d.outcome == "auto_allow":  # the action takes effect: through the tripwire

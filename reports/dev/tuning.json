@@ -1,0 +1,682 @@
+{
+  "meta": {
+    "answers": "dev_e2e_bedrock.jsonl",
+    "cases": 297,
+    "label_review": {
+      "assistant_reviewed": 297
+    },
+    "models": [
+      "apac.amazon.nova-pro-v1:0",
+      "global.amazon.nova-2-lite-v1:0"
+    ],
+    "months": [
+      "B01-2026-08",
+      "B01-2026-09",
+      "B01-2026-10",
+      "B02-2026-08",
+      "B02-2026-09",
+      "B02-2026-10",
+      "B03-2026-08",
+      "B03-2026-09",
+      "B03-2026-10",
+      "B04-2026-08",
+      "B04-2026-09",
+      "B04-2026-10",
+      "B05-2026-08",
+      "B05-2026-09",
+      "B05-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-11-23",
+    "split": "dev"
+  },
+  "tuning": {
+    "chosen": {
+      "amount_tolerance_paise": {
+        "value": 100,
+        "why": "Below Rs 1.00, 6 of the 15 rounding cases become tax mismatches; at Rs 1.00 and Rs 2.00 every dev case is right, so the smallest value that works stays. The data cannot say more: the generator makes rounding differences of at most Rs 1.00."
+      },
+      "extraction_confidence_threshold": {
+        "value": 0.85,
+        "why": "Kept at the starting value, which is also the policy's own safety gate. Every threshold from 0.3 to 0.95 gives the same result: Nova 2 Lite puts confidence 1.0 on 99.6% of the values it reads, so what triggers a second read is a failed check (a GSTIN checksum caps the confidence at 0.2), not the model's own doubt. Never escalating resolves 5 fewer cases automatically; always escalating costs 12 times more and reads slightly worse."
+      },
+      "fuzzy_min_score": {
+        "value": 90,
+        "why": "Kept at the starting value. No dev case needs the fuzzy pass (the exact, normalised and GSTIN-repair passes find every pair), so every threshold gives the same result and the data cannot tune it."
+      }
+    },
+    "confidence": [
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2742,
+          "value": 0.9853
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 142,
+          "value": 0.4781
+        },
+        "escalated": {
+          "den": 253,
+          "num": 0,
+          "value": 0.0
+        },
+        "escalation_usd_per_month": 0.0,
+        "human_touch": {
+          "den": 297,
+          "num": 155,
+          "value": 0.5219
+        },
+        "threshold": 0.0,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 215,
+          "value": 0.8498
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.3,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.5,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.6,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.7,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.8,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.85,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.9,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2745,
+          "value": 0.9863
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 21,
+          "value": 0.083
+        },
+        "escalation_usd_per_month": 0.005274,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.95,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 218,
+          "value": 0.8617
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2744,
+          "value": 0.986
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 22,
+          "value": 0.087
+        },
+        "escalation_usd_per_month": 0.005525,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 0.99,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 217,
+          "value": 0.8577
+        }
+      },
+      {
+        "action_accuracy": {
+          "den": 297,
+          "num": 277,
+          "value": 0.9327
+        },
+        "all_fields": {
+          "den": 2783,
+          "num": 2744,
+          "value": 0.986
+        },
+        "auto_resolution": {
+          "den": 297,
+          "num": 147,
+          "value": 0.4949
+        },
+        "escalated": {
+          "den": 253,
+          "num": 253,
+          "value": 1.0
+        },
+        "escalation_usd_per_month": 0.063542,
+        "human_touch": {
+          "den": 297,
+          "num": 150,
+          "value": 0.5051
+        },
+        "threshold": 1.01,
+        "unsafe_auto_actions": {
+          "den": 297,
+          "num": 0,
+          "value": 0.0
+        },
+        "whole_invoice": {
+          "den": 253,
+          "num": 217,
+          "value": 0.8577
+        }
+      }
+    ],
+    "fuzzy": [
+      {
+        "correct": {
+          "den": 297,
+          "num": 297,
+          "value": 1.0
+        },
+        "fuzzy_min_score": 80
+      },
+      {
+        "correct": {
+          "den": 297,
+          "num": 297,
+          "value": 1.0
+        },
+        "fuzzy_min_score": 85
+      },
+      {
+        "correct": {
+          "den": 297,
+          "num": 297,
+          "value": 1.0
+        },
+        "fuzzy_min_score": 90
+      },
+      {
+        "correct": {
+          "den": 297,
+          "num": 297,
+          "value": 1.0
+        },
+        "fuzzy_min_score": 95
+      }
+    ],
+    "strong_reader": {
+      "cheap": {
+        "all_fields": {
+          "den": 2783,
+          "num": 2742,
+          "value": 0.9853
+        },
+        "fields": {
+          "buyer_gstin": {
+            "den": 253,
+            "num": 234,
+            "value": 0.9249
+          },
+          "cgst": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          },
+          "igst": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          },
+          "invoice_date": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          },
+          "invoice_no": {
+            "den": 253,
+            "num": 252,
+            "value": 0.996
+          },
+          "rate": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          },
+          "sgst": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          },
+          "supplier_gstin": {
+            "den": 253,
+            "num": 232,
+            "value": 0.917
+          },
+          "supplier_name": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          },
+          "taxable_value": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          },
+          "total": {
+            "den": 253,
+            "num": 253,
+            "value": 1.0
+          }
+        },
+        "invoices": 253,
+        "whole_invoice": {
+          "den": 253,
+          "num": 215,
+          "value": 0.8498
+        }
+      },
+      "strong": {
+        "all_fields": {
+          "den": 2783,
+          "num": 2547,
+          "value": 0.9152
+        },
+        "fields": {
+          "buyer_gstin": {
+            "den": 253,
+            "num": 164,
+            "value": 0.6482
+          },
+          "cgst": {
+            "den": 253,
+            "num": 242,
+            "value": 0.9565
+          },
+          "igst": {
+            "den": 253,
+            "num": 239,
+            "value": 0.9447
+          },
+          "invoice_date": {
+            "den": 253,
+            "num": 250,
+            "value": 0.9881
+          },
+          "invoice_no": {
+            "den": 253,
+            "num": 248,
+            "value": 0.9802
+          },
+          "rate": {
+            "den": 253,
+            "num": 250,
+            "value": 0.9881
+          },
+          "sgst": {
+            "den": 253,
+            "num": 249,
+            "value": 0.9842
+          },
+          "supplier_gstin": {
+            "den": 253,
+            "num": 155,
+            "value": 0.6126
+          },
+          "supplier_name": {
+            "den": 253,
+            "num": 250,
+            "value": 0.9881
+          },
+          "taxable_value": {
+            "den": 253,
+            "num": 250,
+            "value": 0.9881
+          },
+          "total": {
+            "den": 253,
+            "num": 250,
+            "value": 0.9881
+          }
+        },
+        "invoices": 253,
+        "whole_invoice": {
+          "den": 253,
+          "num": 107,
+          "value": 0.4229
+        }
+      }
+    },
+    "tolerance": [
+      {
+        "correct": {
+          "den": 297,
+          "num": 291,
+          "value": 0.9798
+        },
+        "tolerance_paise": 50
+      },
+      {
+        "correct": {
+          "den": 297,
+          "num": 297,
+          "value": 1.0
+        },
+        "tolerance_paise": 100
+      },
+      {
+        "correct": {
+          "den": 297,
+          "num": 297,
+          "value": 1.0
+        },
+        "tolerance_paise": 200
+      }
+    ]
+  }
+}

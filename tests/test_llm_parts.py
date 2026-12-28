@@ -8,7 +8,13 @@ from pydantic import BaseModel, ValidationError
 
 from agent_orchestrator.llm import pricing
 from agent_orchestrator.llm.budget import BudgetExceeded, BudgetStop, RunBudget, SpendLedger
-from agent_orchestrator.llm.retry import Pacer, backoff_delay, call_with_retry, is_retryable
+from agent_orchestrator.llm.retry import (
+    ModelPacers,
+    Pacer,
+    backoff_delay,
+    call_with_retry,
+    is_retryable,
+)
 
 # --- pricing ----------------------------------------------------------------------------------
 
@@ -187,7 +193,11 @@ def test_validation_error_is_never_retried_here():
 
 def test_retries_with_full_jitter_then_succeeds():
     delays, attempts = [], []
-    outcomes = [ClientError("ThrottlingException"), ClientError("ThrottlingException"), "ok"]
+    outcomes = [
+        ClientError("ServiceUnavailableException"),
+        ClientError("ServiceUnavailableException"),
+        "ok",
+    ]
 
     def fn():
         item = outcomes[len(attempts)]
@@ -204,7 +214,7 @@ def test_gives_up_after_five_attempts():
     delays = []
     with pytest.raises(ClientError):
         call_with_retry(
-            lambda: (_ for _ in ()).throw(ClientError("ThrottlingException")),
+            lambda: (_ for _ in ()).throw(ClientError("ServiceUnavailableException")),
             sleep=delays.append,
             rng=lambda: 1.0,
         )
@@ -242,3 +252,30 @@ def test_pacer_uses_perf_counter_by_default():
     assert Pacer(1.0)._clock is time.perf_counter
     with pytest.raises(ValueError):
         Pacer(0)
+
+
+def test_each_model_has_its_own_pacer_at_the_measured_quota(monkeypatch):
+    monkeypatch.delenv("LLM_REQUESTS_PER_MINUTE", raising=False)
+    pacers = ModelPacers()
+    assert pacers.of("lite") is pacers.of("lite") is not pacers.of("pro")
+    assert pacers.of("lite").rate == pytest.approx(20 / 60)
+    monkeypatch.setenv("LLM_REQUESTS_PER_MINUTE", "60")
+    assert ModelPacers().of("lite").rate == 1.0
+
+
+def test_throttling_waits_longer_than_a_dropped_connection():
+    class Throttled(Exception):
+        response = {"Error": {"Code": "ThrottlingException"}}
+
+    def delays(exc):
+        seen = []
+
+        def fail():
+            raise exc
+
+        with pytest.raises(type(exc)):
+            call_with_retry(fail, sleep=seen.append, rng=lambda: 1.0)
+        return seen
+
+    assert delays(ConnectionError()) == [1, 2, 4, 8]
+    assert delays(Throttled()) == [4, 8, 16, 20]

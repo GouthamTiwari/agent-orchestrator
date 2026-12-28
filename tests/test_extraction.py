@@ -237,6 +237,26 @@ def test_no_escalation_when_confident_or_unavailable():
 # --- injection --------------------------------------------------------------------------------
 
 
+NOT_PRINTED = {"value": None, "confidence": 0.0}  # how Nova reports a tax head it did not see
+
+
+def test_an_unprinted_tax_head_is_not_doubt_when_the_sums_add_up():
+    # Found in the first live run: this zero escalated 13 of 15 good reads (Task 18).
+    ex = run(client(answer(igst=NOT_PRINTED)), escalation_client=client(model="strong"))
+    assert ex.igst.value == "0.00" and ex.igst.confidence == 0.97
+    assert ex.min_critical_confidence == 0.97 and not ex.escalated
+    # It is as sure as the least sure printed head, not surer.
+    shaky = {"value": "Rs 4,257.00", "confidence": 0.7}
+    assert run(client(answer(igst=NOT_PRINTED, sgst=shaky))).igst.confidence == 0.7
+
+
+def test_an_unprinted_tax_head_stays_doubtful_without_proof():
+    missed = run(client(answer(igst=NOT_PRINTED, sgst=NOT_PRINTED)))  # SGST was printed
+    assert "tax_arithmetic_failed" in missed.checks and missed.min_critical_confidence == 0.0
+    no_rate = run(client(answer(igst=NOT_PRINTED, rate=None)))
+    assert no_rate.min_critical_confidence == 0.0
+
+
 def test_injection_in_other_text():
     note = gen.INJECTION_TEXT["payment_terms_disguise"]
     ex = run(client(answer(other_text=f"TAX INVOICE {note}")))

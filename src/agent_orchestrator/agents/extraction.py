@@ -6,7 +6,9 @@ Steps:
 3. Ask the vision model for JSON; the prompt carries no document text, only the image.
 4. Schema guard: validate; on failure re-ask with the errors, at most 2 retries; after that
    the result is empty with check ``extraction_failed``.
-5. Normalise values and run deterministic checks that can only LOWER confidence.
+5. Normalise values and run deterministic checks. They only LOWER confidence, with one
+   exception: a tax head that is not printed gets the confidence of the printed ones when
+   those already add up to the tax due.
 6. If the lowest critical confidence is below the threshold, re-read once with the stronger
    model and keep the better result (``escalated=True``).
 7. Injection scan over ``other_text`` and every extracted string field.
@@ -227,10 +229,10 @@ def _apply_checks(
     if values["invoice_no"] is not None:
         values["invoice_no"] = values["invoice_no"].strip()
     # A tax head that is not printed is zero when another head is (CGST+SGST xor IGST).
-    if any(values[h] is not None for h in TAX_HEADS):
-        for h in TAX_HEADS:
-            if values[h] is None:
-                values[h] = "0.00"
+    printed = [h for h in TAX_HEADS if values[h] is not None]
+    absent = [h for h in TAX_HEADS if values[h] is None] if printed else []
+    for h in absent:
+        values[h] = "0.00"
 
     paise = {n: money.parse(values[n]) if values[n] else 0 for n in MONEY_FIELDS}
     tax = paise["igst"] + paise["cgst"] + paise["sgst"]
@@ -243,6 +245,12 @@ def _apply_checks(
                 cap(h, 0.5)
         else:
             checks.append("tax_arithmetic_ok")
+            # Nova answers {"value": null, "confidence": 0.0} for a head that is not printed.
+            # That 0 is not doubt about the invoice: the printed heads alone already add up
+            # to rate x taxable value, so the zero is as sure as they are. Without this proof
+            # (a head was missed, or there is no rate) the low confidence stands.
+            for h in absent:
+                conf[h] = min(conf[p] for p in printed)
     s_state = (values["supplier_gstin"] or "")[:2]
     b_state = (values["buyer_gstin"] or buyer_gstin or "")[:2]
     if s_state and s_state == b_state and paise["cgst"] != paise["sgst"]:

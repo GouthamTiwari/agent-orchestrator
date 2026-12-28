@@ -29,7 +29,7 @@ Sources were read on **2026-11-23** on the official CBIC tax information portal 
 
 ## 2. Rules encoded in v1
 
-Outcome precedence: `block` > `require_approval` > `auto_allow`. If no rule fires, the outcome is `require_approval`.
+Outcome precedence: `block` > `require_approval` > `auto_allow`. If no rule fires, the outcome is `require_approval`. The two rules that allow an automatic action also need a line in our own books (policy 1.0.1).
 
 ### 2.1 Legal rules (`kind: legal`)
 

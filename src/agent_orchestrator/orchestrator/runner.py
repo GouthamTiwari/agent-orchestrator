@@ -38,7 +38,7 @@ from agent_orchestrator.llm.client import LLMClient, make_backend
 from agent_orchestrator.llm.fake import FakeBackend
 from agent_orchestrator.llm.ledger import PaidCallCache
 from agent_orchestrator.llm.recording import RecordedCache, Recorder
-from agent_orchestrator.llm.retry import Pacer
+from agent_orchestrator.llm.retry import ModelPacers
 from agent_orchestrator.orchestrator.graph import (
     Deps,
     MonthInput,
@@ -278,7 +278,8 @@ class _CrashingClient:
 
 
 class _ObservingClient:
-    """Same surface as LLMClient; reports every answer used (paid, recorded or fake)."""
+    """Same surface as LLMClient; reports every answer used (paid, recorded or fake) and
+    every call that failed (the exception takes the answer's place)."""
 
     def __init__(self, inner: Any, observe: Any) -> None:
         self.inner, self.observe = inner, observe
@@ -289,7 +290,11 @@ class _ObservingClient:
         return self.inner.model_id
 
     def complete(self, purpose: str, *args: Any, **kwargs: Any):
-        result = self.inner.complete(purpose, *args, **kwargs)
+        try:
+            result = self.inner.complete(purpose, *args, **kwargs)
+        except Exception as exc:
+            self.observe(purpose, exc, self.backend)  # an agent may turn this into a fallback
+            raise
         self.observe(purpose, result, self.backend)
         return result
 
@@ -328,8 +333,8 @@ def _clients(
             "bedrock": float(os.environ.get("LIVE_BUDGET_USD", "5")),
             "anthropic": float(os.environ.get("ANTHROPIC_BUDGET_USD", "3")),
         })  # fmt: skip
-        pacer = Pacer(float(os.environ.get("LLM_REQUESTS_PER_SECOND", "2")))
-        extra = dict(spend=spend, recorder=recorder, pacer=pacer, mode=cfg.mode)
+        pacers = ModelPacers()
+        extra = dict(spend=spend, recorder=recorder, mode=cfg.mode)
 
         def client(env: str, default: str) -> LLMClient:
             model = (
@@ -337,12 +342,18 @@ def _clients(
                 if cfg.provider == "anthropic"
                 else os.environ.get(env, default)
             )
-            return LLMClient(make_backend(cfg.provider, model), **common, **extra)
+            backend = make_backend(cfg.provider, model)
+            return LLMClient(backend, pacer=pacers.of(model), **common, **extra)
 
         lite = "global.amazon.nova-2-lite-v1:0"
+        text = client("BEDROCK_TEXT_MODEL_ID", lite)
         clients = {
             "extract": client("BEDROCK_VISION_MODEL_ID", lite),
-            "text": client("BEDROCK_TEXT_MODEL_ID", lite),
+            "text": text,
+            # Drafts and the summary use the text model too; both have checks and a
+            # fallback (template / no summary), so a bad answer costs nothing but the call.
+            "email": text,
+            "summary": text,
             "escalation": None
             if cfg.provider == "anthropic"
             else client("BEDROCK_VISION_ESCALATION_MODEL_ID", "apac.amazon.nova-pro-v1:0"),
@@ -376,6 +387,7 @@ def build_deps(
         run_id=cfg.run_id, month=cfg.month(), repo=repo, guard=guard, retriever=retriever,
         cache=SqliteCache(db_path), extract_client=clients["extract"],
         text_client=clients["text"], escalation_client=clients["escalation"], budget=budget,
+        email_client=clients.get("email"), summary_client=clients.get("summary"),
         tracer=tracer, policy=default_policy(), runs_dir=runs_dir, use_scans=cfg.use_scans,
     )  # fmt: skip
 

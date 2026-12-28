@@ -11,6 +11,7 @@ re-asks with the validation errors; retrying the identical request would just pa
 
 from __future__ import annotations
 
+import os
 import random
 import threading
 import time
@@ -45,6 +46,49 @@ RETRYABLE_CLASS_NAMES = {
     "TimeoutError",
     "ConnectionError",
 }
+
+
+# The key or the account is wrong: no retry helps, and treating it as a one-off failure would
+# let a whole run "finish" with every model step failed. These stop the run (ConfigError).
+AUTH_CODES = {
+    "AccessDeniedException",
+    "UnrecognizedClientException",
+    "ExpiredTokenException",
+    "InvalidSignatureException",
+    "IncompleteSignature",
+    "MissingAuthenticationTokenException",
+}
+AUTH_CLASS_NAMES = {"AuthenticationError", "PermissionDeniedError", "NoCredentialsError"}
+
+
+def failure_name(exc: BaseException) -> str:
+    """'ClientError:ThrottlingException 429', 'ReadTimeoutError': safe to log."""
+    response = getattr(exc, "response", None)
+    if not isinstance(response, dict):
+        return type(exc).__name__
+    code = response.get("Error", {}).get("Code", "")
+    status = response.get("ResponseMetadata", {}).get("HTTPStatusCode", "")
+    return f"{type(exc).__name__}:{code} {status}".strip()
+
+
+THROTTLE_BASE = 4.0  # a per-minute quota needs a longer wait than a dropped connection
+
+
+def is_throttled(exc: BaseException) -> bool:
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        code = response.get("Error", {}).get("Code", "")
+        if code in ("ThrottlingException", "TooManyRequestsException"):
+            return True
+    return getattr(exc, "status_code", None) == 429
+
+
+def is_auth_error(exc: BaseException) -> bool:
+    response = getattr(exc, "response", None)
+    code = response.get("Error", {}).get("Code", "") if isinstance(response, dict) else ""
+    if code in AUTH_CODES:  # botocore ClientError
+        return True
+    return any(c.__name__ in AUTH_CLASS_NAMES for c in type(exc).__mro__)
 
 
 def is_retryable(exc: BaseException) -> bool:
@@ -83,11 +127,28 @@ def call_with_retry[T](
         except Exception as exc:
             if not is_retryable(exc) or attempt == max_attempts - 1:
                 raise
-            delay = backoff_delay(attempt, base, cap, rng)
+            wait = max(base, THROTTLE_BASE) if is_throttled(exc) else base
+            delay = backoff_delay(attempt, wait, cap, rng)
             if on_retry:
                 on_retry(attempt + 1, exc, delay)
             sleep(delay)
     raise AssertionError("unreachable")  # pragma: no cover
+
+
+REQUESTS_PER_MINUTE = 20.0  # measured on this account: Nova 2 Lite answers 20, then 429
+
+
+class ModelPacers:
+    """One pacer per model: providers count requests per model and per minute."""
+
+    def __init__(self, per_minute: float | None = None) -> None:
+        if per_minute is None:
+            per_minute = float(os.environ.get("LLM_REQUESTS_PER_MINUTE") or REQUESTS_PER_MINUTE)
+        self.per_minute = per_minute
+        self._pacers: dict[str, Pacer] = {}
+
+    def of(self, model_id: str) -> Pacer:
+        return self._pacers.setdefault(model_id, Pacer(self.per_minute / 60))
 
 
 class Pacer:

@@ -5,7 +5,7 @@
 # Precedence: block > require_approval > auto_allow. If no rule fires: require_approval.
 # auto_allow happens only when an auto_allow rule fired and no stricter rule did.
 
-version: "1.0.0"
+version: "1.0.1"  # 1.0.1: both automatic rules also need a book line (Task 18)
 checked_on: "2026-11-25"
 
 defaults:
@@ -36,6 +36,7 @@ rules:
     when:
       all:
         - {fact: case.mismatch_type, op: in, value: [none, rounding_within_tolerance, invoice_no_format_difference]}
+        - {fact: case.has_book_line, op: eq, value: true}
         - {fact: proposal.action, op: eq, value: none}
     outcome: auto_allow
     unless: [SAFE-INJ-01, SAFE-CONF-01, SAFE-PDF-01, SAFE-NOPDF-01, SAFE-MATCH-01]
@@ -51,6 +52,7 @@ rules:
     when:
       all:
         - {fact: case.mismatch_type, op: eq, value: missing_in_2b}
+        - {fact: case.has_book_line, op: eq, value: true}    # the hold is on our own entry
         - {fact: proposal.action, op: eq, value: chase_supplier_and_hold_itc}
     outcome: auto_allow
     unless: [SAFE-INJ-01, SAFE-CONF-01, BUS-AMT-01, SAFE-NOPDF-01]

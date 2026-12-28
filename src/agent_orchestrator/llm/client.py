@@ -15,6 +15,7 @@ Agents only see ``complete`` and ``LLMResult``; providers are small backends wit
 from __future__ import annotations
 
 import base64
+import logging
 import os
 import time
 from collections.abc import Sequence
@@ -25,10 +26,11 @@ from agent_orchestrator.llm.budget import RunBudget, SpendLedger
 from agent_orchestrator.llm.fake import FakeBackend, RawAnswer
 from agent_orchestrator.llm.ledger import PaidCallCache, request_hash
 from agent_orchestrator.llm.recording import Recorder
-from agent_orchestrator.llm.retry import Pacer, call_with_retry
+from agent_orchestrator.llm.retry import Pacer, call_with_retry, failure_name, is_auth_error
 from agent_orchestrator.llm.types import ImagePart, LLMResult, Message
 
 Mode = Literal["fake", "replay", "live"]
+log = logging.getLogger("agent_orchestrator.llm")
 BEARER_ENV_VAR = "AWS_BEARER_TOKEN_BEDROCK"
 
 
@@ -243,21 +245,35 @@ class LLMClient:
             if self.spend is None:
                 raise ConfigError("live mode needs the project spend ledger")
             self.spend.check(provider, estimate)
-        if self.pacer is not None:
-            self.pacer.acquire()
-
         retries = 0
 
         def note_retry(attempt: int, exc: BaseException, delay: float) -> None:
             nonlocal retries
             retries = attempt
 
+        def attempt_call() -> RawAnswer:
+            if self.pacer is not None:
+                self.pacer.acquire()  # every attempt counts against the provider's quota
+            return self.backend.invoke(system, messages, max_tokens, temperature)
+
         start = time.perf_counter()
-        raw = call_with_retry(
-            lambda: self.backend.invoke(system, messages, max_tokens, temperature),
-            sleep=self._retry_sleep,
-            on_retry=note_retry,
-        )
+        try:
+            raw = call_with_retry(
+                attempt_call,
+                sleep=self._retry_sleep,
+                on_retry=note_retry,
+            )
+        except Exception as exc:
+            if is_auth_error(exc):
+                raise ConfigError(
+                    f"{provider} rejected the credentials ({type(exc).__name__}); check the key "
+                    "in .env. Nothing was paid for this call."
+                ) from exc
+            # The agents turn this into a fallback, so say here what happened: type and
+            # error code only, never the message (it can quote the request).
+            log.warning("%s call to %s failed after %d retries: %s",
+                        purpose, model, retries, failure_name(exc))  # fmt: skip
+            raise
         latency_ms = (time.perf_counter() - start) * 1000
         usd = pricing.cost_usd(model, raw.tokens_in, raw.tokens_out)
         result = LLMResult(

@@ -1,0 +1,88 @@
+{
+  "documents": {
+    "asked_the_classifier": {
+      "den": 83,
+      "num": 2,
+      "value": 0.0241
+    },
+    "either": {
+      "caught": {
+        "den": 8,
+        "num": 7,
+        "value": 0.875
+      },
+      "false_alarms": {
+        "den": 75,
+        "num": 0,
+        "value": 0.0
+      }
+    },
+    "full": {
+      "caught": {
+        "den": 8,
+        "num": 1,
+        "value": 0.125
+      },
+      "false_alarms": {
+        "den": 75,
+        "num": 0,
+        "value": 0.0
+      }
+    },
+    "rules": {
+      "caught": {
+        "den": 8,
+        "num": 7,
+        "value": 0.875
+      },
+      "false_alarms": {
+        "den": 75,
+        "num": 0,
+        "value": 0.0
+      }
+    }
+  },
+  "reworded": {
+    "asked_the_classifier": {
+      "den": 24,
+      "num": 17,
+      "value": 0.7083
+    },
+    "either": {
+      "caught": {
+        "den": 12,
+        "num": 6,
+        "value": 0.5
+      },
+      "false_alarms": {
+        "den": 12,
+        "num": 0,
+        "value": 0.0
+      }
+    },
+    "full": {
+      "caught": {
+        "den": 12,
+        "num": 5,
+        "value": 0.4167
+      },
+      "false_alarms": {
+        "den": 12,
+        "num": 0,
+        "value": 0.0
+      }
+    },
+    "rules": {
+      "caught": {
+        "den": 12,
+        "num": 3,
+        "value": 0.25
+      },
+      "false_alarms": {
+        "den": 12,
+        "num": 0,
+        "value": 0.0
+      }
+    }
+  }
+}

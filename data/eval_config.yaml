@@ -26,3 +26,27 @@ devanagari_fonts:
   - C:/Windows/Fonts/Nirmala.ttc
   - /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
   - /usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf
+
+# Parameters tuned on the dev split (docs/SPEC.md section 14, reports/dev/tuning.md). The
+# generator does not read this part. tests/test_tuning.py keeps the code defaults equal to it.
+tuned:
+  amount_tolerance_paise:
+    value: 100
+    why: >-
+      Below Rs 1.00, 6 of the 15 rounding cases become tax mismatches; at Rs 1.00 and Rs 2.00
+      every dev case is right, so the smallest value that works stays. The data cannot say more:
+      the generator makes rounding differences of at most Rs 1.00.
+  fuzzy_min_score:
+    value: 90
+    why: >-
+      Kept at the starting value. No dev case needs the fuzzy pass (the exact, normalised and
+      GSTIN-repair passes find every pair), so every threshold gives the same result and the data
+      cannot tune it.
+  extraction_confidence_threshold:
+    value: 0.85
+    why: >-
+      Kept at the starting value, which is also the policy's own safety gate. Every threshold
+      from 0.3 to 0.95 gives the same result: Nova 2 Lite puts confidence 1.0 on 99.6% of the
+      values it reads, so what triggers a second read is a failed check (a GSTIN checksum caps
+      the confidence at 0.2), not the model's own doubt. Never escalating resolves 5 fewer cases automatically; always
+      escalating costs 12 times more and reads slightly worse.

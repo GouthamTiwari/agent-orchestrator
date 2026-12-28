@@ -97,7 +97,10 @@ def _pair_by(
 
 
 def _fuzzy(
-    books: list[BookRecord], portal: list[PortalRecord], pairs: list[_Pair]
+    books: list[BookRecord],
+    portal: list[PortalRecord],
+    pairs: list[_Pair],
+    min_score: float = FUZZY_MIN_SCORE,
 ) -> tuple[list[BookRecord], list[PortalRecord], set[int], set[int]]:
     """Accept only pairs that are the unique best for both sides; report ties."""
     scores: dict[tuple[int, int], float] = {}
@@ -108,7 +111,7 @@ def _fuzzy(
             if not _within_pct(b.taxable_paise, p.taxable_paise, FUZZY_TAXABLE_PCT):
                 continue
             s = fuzz.ratio(b.inv_key, p.inv_key)
-            if s >= FUZZY_MIN_SCORE:
+            if s >= min_score:
                 scores[(b.line_no, p.index)] = s
     book_by_line = {b.line_no: b for b in books}
     portal_by_index = {p.index: p for p in portal}
@@ -146,7 +149,9 @@ def _fuzzy(
 # --- classification ---------------------------------------------------------------------------
 
 
-def _classify(pair: _Pair, period: str) -> tuple[str, str, dict[str, int]]:
+def _classify(
+    pair: _Pair, period: str, tolerance: int = money.TOLERANCE_PAISE
+) -> tuple[str, str, dict[str, int]]:
     """(mismatch_type, status, diffs) for a matched pair. Priority per spec 6.3."""
     b, p = pair.book, pair.portal
     assert b is not None and p is not None
@@ -157,7 +162,7 @@ def _classify(pair: _Pair, period: str) -> tuple[str, str, dict[str, int]]:
         "sgst": b.sgst_paise - p.sgst_paise,
         "total_tax": _tax(b) - _tax(p),
     }
-    t = money.TOLERANCE_PAISE
+    t = tolerance
     if pair.match_pass == "gstin_repair":
         return "gstin_typo_in_books", "mismatch", diffs
     if _is_igst(b) != _is_igst(p) and abs(diffs["total_tax"]) <= t:
@@ -176,7 +181,10 @@ def _classify(pair: _Pair, period: str) -> tuple[str, str, dict[str, int]]:
 
 
 def _pdf_flags(
-    book: BookRecord | None, portal: PortalRecord | None, ex: ExtractedInvoice | None
+    book: BookRecord | None,
+    portal: PortalRecord | None,
+    ex: ExtractedInvoice | None,
+    tolerance: int = money.TOLERANCE_PAISE,
 ) -> set[str]:
     """The PDF is evidence, never a vote that closes a case (spec 6.3)."""
     if ex is None:
@@ -200,7 +208,7 @@ def _pdf_flags(
         pdf_key = inv_key(ex.invoice_no.value)
 
     def disagrees(side: BookRecord | PortalRecord) -> bool:
-        t = money.TOLERANCE_PAISE
+        t = tolerance
         if pdf_taxable is not None and abs(pdf_taxable - side.taxable_paise) > t:
             return True
         if None not in pdf_tax and abs(sum(pdf_tax) - _tax(side)) > t:
@@ -229,6 +237,9 @@ def match(
     business_id: str,
     period: str,
     extractions: Mapping[str, ExtractedInvoice] | None = None,
+    *,
+    tolerance_paise: int = money.TOLERANCE_PAISE,
+    fuzzy_min_score: float = FUZZY_MIN_SCORE,
 ) -> list[Case]:
     """Match one business-month. ``extractions`` maps a book ``pdf_file`` to what the vision
     agent read from it (optional; without it no PDF flags are set)."""
@@ -271,7 +282,7 @@ def match(
         pairs,
     )
     rest_b, rest_p = _gstin_repair(rest_b, rest_p, pairs)
-    rest_b, rest_p, tied_b, tied_p = _fuzzy(rest_b, rest_p, pairs)
+    rest_b, rest_p, tied_b, tied_p = _fuzzy(rest_b, rest_p, pairs, fuzzy_min_score)
 
     for b in rest_b:
         flags = {"ambiguous_match"} if b.line_no in tied_b else set()
@@ -280,7 +291,7 @@ def match(
         flags = {"ambiguous_match"} if p.index in tied_p else set()
         pairs.append(_Pair(None, p, "none", 0.0, flags))
 
-    cases = [_to_case(pr, business_id, period, extractions) for pr in pairs]
+    cases = [_to_case(pr, business_id, period, extractions, tolerance_paise) for pr in pairs]
     dup_count: dict[tuple[str, str], int] = defaultdict(int)
     for b in duplicates:
         k = (b.supplier_gstin, b.inv_key)
@@ -323,16 +334,20 @@ def _gstin_repair(
 
 
 def _to_case(
-    pr: _Pair, business_id: str, period: str, extractions: Mapping[str, ExtractedInvoice]
+    pr: _Pair,
+    business_id: str,
+    period: str,
+    extractions: Mapping[str, ExtractedInvoice],
+    tolerance: int = money.TOLERANCE_PAISE,
 ) -> Case:
     b, p = pr.book, pr.portal
     flags = set(pr.flags)
     if b is not None and not b.gstin_valid:
         flags.add("gstin_invalid")
     ex = extractions.get(b.pdf_file) if b is not None and b.pdf_file else None
-    flags |= _pdf_flags(b, p, ex)
+    flags |= _pdf_flags(b, p, ex, tolerance)
     if b is not None and p is not None:
-        mismatch, status, diffs = _classify(pr, period)
+        mismatch, status, diffs = _classify(pr, period, tolerance)
     elif b is not None:
         mismatch, status, diffs = "missing_in_2b", "unmatched", {}
     else:

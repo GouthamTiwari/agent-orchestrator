@@ -271,3 +271,43 @@ def test_anthropic_without_a_key_is_a_config_error(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     with pytest.raises(ConfigError, match="ANTHROPIC_API_KEY"):
         AnthropicBackend().client  # noqa: B018
+
+
+# --- rejected credentials stop the run (Task 18) ------------------------------------------------
+
+
+class _Denied(Exception):
+    def __init__(self, code):
+        super().__init__(code)
+        self.response = {"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": 403}}
+
+
+class _DeniedBackend:
+    provider, model_id = "bedrock", "global.amazon.nova-2-lite-v1:0"
+
+    def __init__(self, code):
+        self.code, self.calls = code, 0
+
+    def invoke(self, *a, **k):
+        self.calls += 1
+        raise _Denied(self.code)
+
+
+@pytest.mark.parametrize("code", ["AccessDeniedException", "ExpiredTokenException"])
+def test_rejected_credentials_are_a_configuration_error_not_a_bad_answer(code, tmp_path):
+    from agent_orchestrator.llm.budget import SpendLedger
+    from agent_orchestrator.llm.client import ConfigError, LLMClient
+    from agent_orchestrator.llm.recording import Recorder
+    from agent_orchestrator.llm.retry import is_auth_error, is_retryable
+    from agent_orchestrator.llm.types import Message
+
+    backend = _DeniedBackend(code)
+    client = LLMClient(
+        backend, mode="live", spend=SpendLedger(tmp_path / "s.jsonl"),
+        recorder=Recorder(tmp_path / "r.jsonl"), retry_sleep=lambda s: None,
+    )  # fmt: skip
+    with pytest.raises(ConfigError, match="rejected the credentials"):
+        client.complete("extract", [Message.user("hi")])
+    assert backend.calls == 1  # no retries for a bad key
+    assert is_auth_error(_Denied(code)) and not is_retryable(_Denied(code))
+    assert not is_auth_error(_Denied("ThrottlingException"))

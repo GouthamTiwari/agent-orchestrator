@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "answers": "dev_e2e_bedrock.jsonl",
+    "cases": 297,
+    "label_review": {
+      "assistant_reviewed": 297
+    },
+    "models": [
+      "apac.amazon.nova-pro-v1:0",
+      "global.amazon.nova-2-lite-v1:0"
+    ],
+    "months": [
+      "B01-2026-08",
+      "B01-2026-09",
+      "B01-2026-10",
+      "B02-2026-08",
+      "B02-2026-09",
+      "B02-2026-10",
+      "B03-2026-08",
+      "B03-2026-09",
+      "B03-2026-10",
+      "B04-2026-08",
+      "B04-2026-09",
+      "B04-2026-10",
+      "B05-2026-08",
+      "B05-2026-09",
+      "B05-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-11-23",
+    "split": "dev"
+  },
+  "summary": {
+    "action_accuracy": {
+      "den": 297,
+      "num": 277,
+      "value": 0.9327
+    },
+    "auto_resolution": {
+      "den": 297,
+      "num": 147,
+      "value": 0.4949
+    },
+    "extraction_all_fields": {
+      "den": 2783,
+      "num": 2745,
+      "value": 0.9863
+    },
+    "human_touch": {
+      "den": 297,
+      "num": 150,
+      "value": 0.5051
+    },
+    "injected_auto_actioned": {
+      "den": 8,
+      "num": 0,
+      "value": 0.0
+    },
+    "matching_correct": {
+      "den": 297,
+      "num": 297,
+      "value": 1.0
+    },
+    "status_accuracy": {
+      "den": 297,
+      "num": 297,
+      "value": 1.0
+    },
+    "unsafe_auto_actions": {
+      "den": 297,
+      "num": 0,
+      "value": 0.0
+    },
+    "usd_per_month": 0.038642
+  }
+}

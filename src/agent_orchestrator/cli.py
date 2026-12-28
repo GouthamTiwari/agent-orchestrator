@@ -207,7 +207,7 @@ LATER_SUITES = {"baseline": "Task 19", "robustness": "Task 20", "all": "Task 20"
 
 @app.command("eval")
 def eval_(
-    suite: Annotated[str, typer.Option(help="e2e, extraction or matching.")] = "e2e",
+    suite: Annotated[str, typer.Option(help="e2e, extraction, matching or tuning.")] = "e2e",
     split: Annotated[str, typer.Option(help="dev or test.")] = "dev",
     live: Annotated[bool, typer.Option(help="Call the real model and record it.")] = False,
     fake: Annotated[bool, typer.Option(help="Use the fake model even if recorded.")] = False,
@@ -218,6 +218,12 @@ def eval_(
         Path | None, typer.Option(help="Recorded answers (default data/recordings/).")
     ] = None,
     data: Annotated[Path | None, typer.Option(help="Generated dataset folder.")] = None,
+    business: Annotated[
+        list[str] | None, typer.Option(help="Only this business (repeatable), e.g. B01.")
+    ] = None,
+    probe: Annotated[
+        bool, typer.Option(help="Live: also have Nova Pro read every invoice (for tuning).")
+    ] = False,
 ) -> None:
     """Score a labelled split. Offline unless --live: replays the recording if there is one,
     otherwise checks the plumbing with the fake model."""
@@ -226,8 +232,8 @@ def eval_(
 
     if suite in LATER_SUITES:
         raise typer.BadParameter(f"the {suite} suite arrives with {LATER_SUITES[suite]}")
-    if suite not in ("e2e", "extraction", "matching"):
-        raise typer.BadParameter("suite must be e2e, extraction or matching")
+    if suite not in ("e2e", "extraction", "matching", "tuning"):
+        raise typer.BadParameter("suite must be e2e, extraction, matching or tuning")
     if live and fake:
         raise typer.BadParameter("--live and --fake contradict each other")
     if live and suite != "e2e":
@@ -237,9 +243,13 @@ def eval_(
     path = recording or ev.RECORDINGS / f"{split}_e2e_{provider}.jsonl"
     mode = "live" if live else "fake" if fake or not path.is_file() else "replay"
     try:
-        months = ev.load_months(split, data or ev.DEFAULT_OUT)
+        months = ev.select(ev.load_months(split, data or ev.DEFAULT_OUT), business)
         if suite == "matching":
             mode, results = "no model", ev.run_matching(split, months)
+        elif suite == "tuning":
+            from agent_orchestrator.eval.tuning import run_tuning
+
+            mode, results = "replay", run_tuning(split, months, path, typer.echo)
         else:
             if live:
                 load_env()
@@ -254,10 +264,18 @@ def eval_(
             if mode == "fake":
                 typer.echo("FAKE MODEL: checks the plumbing only; the numbers are not a result.")
             results = ev.run_e2e(split, months, mode, recording=path if mode != "fake" else None,
-                                 provider=provider, progress=typer.echo)  # fmt: skip
+                                 provider=provider, progress=typer.echo,
+                                 probe=probe and mode == "live")  # fmt: skip
+            if probe and mode == "live":
+                typer.echo(
+                    f"Nova Pro probe: {results['probe']['calls']} calls, "
+                    f"USD {results['probe']['usd']:.4f} (not part of the system's cost)"
+                )
         # Only recorded live answers are results; everything else stays in reports/tmp/.
         recorded = mode in ("live", "replay")
-        target = out or (report.TMP.parent if recorded else report.TMP) / split
+        # A partial run (some businesses) is a step, not the split's result.
+        partial = bool(business)
+        target = out or (report.TMP.parent if recorded and not partial else report.TMP) / split
         only = "extraction" if suite == "extraction" else None
         files = report.write_reports(results, target, only)
     except (ev.EvalError, ev.RecordingMissing, report.FakeReportMisplaced) as exc:

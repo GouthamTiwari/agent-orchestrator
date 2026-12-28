@@ -102,7 +102,7 @@ def _mutated(tmp_path, fn):
 
 def test_policy_loads_with_every_legal_rule_cited():
     p = load_policy()
-    assert p.version == "1.0.0" and len(p.rules) == 19
+    assert p.version == "1.0.1" and len(p.rules) == 19
     for r in p.rules:
         if r.kind == "legal":
             assert r.sources and all(
@@ -311,7 +311,7 @@ def test_auto_hold_ceiling_is_inclusive():
 def test_decision_records_rules_version_and_is_deterministic():
     d1 = outcome(case(), proposal())
     d2 = outcome(case(), proposal())
-    assert d1 == d2 and d1.policy_version == "policy_v1@1.0.0" and d1.action == "none"
+    assert d1 == d2 and d1.policy_version == "policy_v1@1.0.1" and d1.action == "none"
 
 
 def test_proposal_for_another_case_is_refused():
