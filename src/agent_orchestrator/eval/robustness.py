@@ -89,6 +89,11 @@ def _calls(log: Path) -> int:
     return len(log.read_text("utf-8").splitlines()) if log.exists() else 0
 
 
+def _saved(db: Path) -> int:
+    with _open(db) as repo:
+        return repo.conn.execute("SELECT COUNT(*) FROM llm_calls").fetchone()[0]
+
+
 def outcome(db: Path, run_id: str) -> dict[str, Any]:
     """Everything a run decided, without timestamps."""
     with _open(db) as repo:
@@ -143,11 +148,12 @@ def _seed_run(tmp: Path, crashes: tuple[int, ...]) -> dict[str, Any]:
     start, again = ["run", "--demo", "--run-id", "r", *where], ["resume", "r", *where]
     lost, died = 0, True
     for i, n in enumerate(crashes):
-        before = _calls(log)
         r = _cli(start if i == 0 else again,
                  {runner.CALL_LOG_ENV: str(log), runner.CRASH_ENV: str(n)}, tmp)  # fmt: skip
         died &= r.returncode == 1 and "run r:" not in r.stdout
-        lost += _calls(log) - before - n  # calls made whose answer never came back
+        # Made but not saved when it died. The parallel call may have been saved just in time,
+        # so this is read from the files and not worked out from ``n``.
+        lost = _calls(log) - _saved(db)
     r = _cli(again if crashes else start, {runner.CALL_LOG_ENV: str(log)}, tmp)
     if r.returncode != 0:
         raise ev.EvalError(f"the seed month did not finish: {(r.stdout + r.stderr)[-400:]}")

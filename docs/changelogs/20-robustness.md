@@ -32,4 +32,5 @@ What happens when things go wrong, as committed numbers: `reports/robustness.md`
 - `uv run ruff check .`, `uv run ruff format --check .`: pass. `uv run pytest`: 618 passed, 1 skipped (11 new).
   - Each check can fail: a saved answer paid twice, a run that was never killed, a different outcome and duplicate rows are all caught. With the policy switched off, the hijacked model does get real differences through.
   - The committed page is rebuilt from the committed numbers.
+- **Fixed after the first push:** CI failed once in `test_crash_resume`. The test (and the new suite) took every call after the N-th as lost, but the parallel call's answer can be saved just before the process dies. Lost answers are now counted exactly, as calls made minus answers saved. 25 crashed runs under load: same outcome every time, no saved answer paid again, at most one lost per crash. The recovery code did not change.
 - No model was called; project spend is unchanged at USD 1.75.

@@ -57,6 +57,14 @@ def outcome(db: Path, run_id: str):
             "ledger_rows": paid}  # fmt: skip
 
 
+def saved(db: Path) -> int:
+    repo = Repo.open(db)
+    try:
+        return repo.conn.execute("SELECT COUNT(*) FROM llm_calls").fetchone()[0]
+    finally:
+        repo.close()
+
+
 def calls(log: Path) -> int:
     return len(log.read_text("utf-8").splitlines()) if log.exists() else 0
 
@@ -88,9 +96,10 @@ def test_crash_then_resume_equals_an_uninterrupted_run(tmp_path, uninterrupted, 
     at_crash = calls(log)
     # Two branches run in parallel: the other one's call may already be with the model when
     # the process dies. That call is paid, its answer is lost with the process, and it is made
-    # again after resume. At most one per extra parallel branch (concurrency 2, so one).
-    in_flight = at_crash - crash_after
-    assert in_flight in (0, 1)
+    # again after resume. At most one per extra parallel branch (concurrency 2, so one). If its
+    # answer was saved just before the end it is not lost, so count the saved answers.
+    in_flight = at_crash - saved(db)
+    assert in_flight in (0, 1) and saved(db) >= crash_after
 
     resumed = cli(["resume", "base", *where], env)
     assert resumed.returncode == 0, resumed.stdout + resumed.stderr
