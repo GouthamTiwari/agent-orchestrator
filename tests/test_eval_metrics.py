@@ -353,11 +353,11 @@ def test_cli_eval_smoke_on_the_fake_model(small, tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     ("args", "message"),
     [
-        (["--suite", "baseline"], "Task 19"),
+        (["--suite", "robustness"], "Task 20"),
         (["--suite", "nope"], "suite must be"),
         (["--live", "--fake"], "contradict"),
         (["--live", "--split", "test"], "used once"),
-        (["--live", "--suite", "matching"], "always the e2e suite"),
+        (["--live", "--suite", "matching"], "only e2e and baseline run live"),
     ],
 )
 def test_cli_eval_refuses_bad_combinations(args, message):

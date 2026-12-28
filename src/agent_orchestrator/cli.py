@@ -202,12 +202,14 @@ def resume(
     _print_result(result)
 
 
-LATER_SUITES = {"baseline": "Task 19", "robustness": "Task 20", "all": "Task 20"}
+LATER_SUITES = {"robustness": "Task 20", "all": "Task 20"}
 
 
 @app.command("eval")
 def eval_(
-    suite: Annotated[str, typer.Option(help="e2e, extraction, matching or tuning.")] = "e2e",
+    suite: Annotated[
+        str, typer.Option(help="e2e, extraction, matching, tuning or baseline.")
+    ] = "e2e",
     split: Annotated[str, typer.Option(help="dev or test.")] = "dev",
     live: Annotated[bool, typer.Option(help="Call the real model and record it.")] = False,
     fake: Annotated[bool, typer.Option(help="Use the fake model even if recorded.")] = False,
@@ -232,12 +234,12 @@ def eval_(
 
     if suite in LATER_SUITES:
         raise typer.BadParameter(f"the {suite} suite arrives with {LATER_SUITES[suite]}")
-    if suite not in ("e2e", "extraction", "matching", "tuning"):
-        raise typer.BadParameter("suite must be e2e, extraction, matching or tuning")
+    if suite not in ("e2e", "extraction", "matching", "tuning", "baseline"):
+        raise typer.BadParameter("suite must be e2e, extraction, matching, tuning or baseline")
     if live and fake:
         raise typer.BadParameter("--live and --fake contradict each other")
-    if live and suite != "e2e":
-        raise typer.BadParameter("a live run is always the e2e suite; the others replay it")
+    if live and suite not in ("e2e", "baseline"):
+        raise typer.BadParameter("only e2e and baseline run live; the others replay e2e")
     if live and split == "test":
         raise typer.BadParameter("the test split is used once, for the final runs (Task 21)")
     path = recording or ev.RECORDINGS / f"{split}_e2e_{provider}.jsonl"
@@ -250,6 +252,26 @@ def eval_(
             from agent_orchestrator.eval.tuning import run_tuning
 
             mode, results = "replay", run_tuning(split, months, path, typer.echo)
+        elif suite == "baseline":
+            from agent_orchestrator.eval import baseline
+
+            mode = "live" if live else "replay"
+            if live:
+                load_env()
+                est = baseline.estimate(months, provider)
+                typer.echo(
+                    f"LIVE {provider}: at most {est['max_calls']} calls and USD "
+                    f"{est['max_usd']:.2f} (every answer full length, every month asked three "
+                    "times). Recorded answers are not paid again."
+                )
+                if not yes and not typer.confirm("Continue?", default=False):
+                    raise typer.Exit(1)
+            results = baseline.run_baseline(
+                split, months, mode,
+                recording=recording or baseline.recording_path(split, provider),
+                system_recording=ev.RECORDINGS / f"{split}_e2e_{provider}.jsonl",
+                provider=provider, progress=typer.echo,
+            )  # fmt: skip
         else:
             if live:
                 load_env()

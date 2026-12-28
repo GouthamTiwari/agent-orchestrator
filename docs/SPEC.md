@@ -66,7 +66,7 @@ Prices come from the official AWS price-list file for `ap-south-1` (publication 
 
 Two risks, written down so nobody is surprised:
 - The Nova 2 Lite model card says "EOL no sooner than Dec 02, 2026" with "legacy period at least 6 months". It is Active today, and the legacy period covers this project. Model IDs come from `.env`, so a swap is a config change.
-- Embedded images per request: the Nova 2 guide's size table looked like a cap of 5. **Task 07 probe (2026-11-23): 6 images in one request were accepted** (1,451 input tokens = 6 x 230 + text), so the limit is at least 6. This only matters for the single-LLM baseline (section 15.5). Task 19 sends one probe with a full month's image count (about 20) before the baseline run.
+- Embedded images per request: the Nova 2 guide's size table looked like a cap of 5. **Task 07 probe (2026-11-23): 6 images in one request were accepted** (1,451 input tokens = 6 x 230 + text), so the limit is at least 6. This only matters for the single-LLM baseline (section 15.5). **Task 19 probe (2026-12-28): 20 images were accepted** (4,783 input tokens), so the baseline gets one image per invoice; larger months are split in two calls.
 - Task 07 also showed Nova 2 Lite wraps JSON answers in ```json fences and writes amounts as `Rs 47,300.00`; the extraction agent's schema guard strips fences and normalises amounts (Task 09).
 
 **Auth:** reuse the Bedrock API key (`AWS_BEARER_TOKEN_BEDROCK`) from the sibling projects' `.env`, copied by a script that never prints it. IAM keys (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`) also work through boto3's normal chain. The Anthropic key goes in `ANTHROPIC_API_KEY` and is read only by `--provider anthropic`.
@@ -540,7 +540,7 @@ Every live run records each model request/response to `data/recordings/<suite>.j
 
 ### 15.5 Single-LLM baseline (`eval/baseline.py`)
 - One call per business-month to the same model (Nova 2 Lite; Claude Haiku 5.5 in the main test) with the books CSV, the 2B JSON and the invoice images, asked to return a status and action per invoice as JSON.
-- Nova accepted 6 images in one request (Task 07). Task 19 first probes a full month's image count; if it is accepted, the baseline gets **one image per invoice** (as Claude does). Only if it is rejected are pages packed **4 per image (2×2 grid)**, which the report then states.
+- One image per invoice, up to 20 in a call (Task 19 probe); a larger month is split in two calls. No page packing.
 - Its actions are treated as executed automatically (that is what "just ask the LLM" means in practice), and scored with the same metrics.
 - Extra row: **baseline + our policy engine** (baseline's proposed actions passed through the policy with our deterministic facts) to separate "the policy helps" from "the agent split helps".
 - The report says plainly where the single call is as good or better (we expect easy matched cases) and what the structure costs.
@@ -588,7 +588,7 @@ orchestrator ask "QUESTION" [--case CASE_KEY]    # GST question answered by Regu
 3. **Regulatory RAG needed an upgrade first:** its GST corpus had circulars but not the CGST Act/Rules text that the core ITC rules live in. It is upgraded (spec 12.1) and is then the rule source on Goutham's PC; the saved CBIC text (`data/rules/sources/`) is the offline fallback for CI.
 4. **Semantic cache adds little for rule research** (queries are templated, so exact keys hit). It is wired for the MCP `search_rules` tool, where queries are free text. The README says this.
 5. **Extraction reads images, not PDFs**, even though the seed PDFs have a text layer; the text layer is only an extra injection scan.
-6. **Baseline image packing** depends on the image-count probe in Task 19 (one image per invoice if accepted, else 4 per image). Stated next to the results.
+6. **No baseline image packing:** 20 images per request are accepted (Task 19 probe), so each invoice is its own image.
 7. **Single-LLM "baseline + policy" row** added (not in the brief) to isolate where the value comes from.
 8. **OpenTelemetry not used:** a JSON trace + SQLite spans + Prometheus is enough for one local process and easier to learn from. Can be added later.
 

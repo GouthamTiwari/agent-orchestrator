@@ -1,0 +1,9 @@
+Period: $period. Our GSTIN: $buyer_gstin.
+
+BOOKS (CSV):
+$books
+
+GSTR-2B (JSON):
+$portal
+
+Return the JSON object with one entry per case$scope.

@@ -289,7 +289,7 @@ def estimate(months: list[Month], provider: str = "bedrock") -> dict[str, Any]:
     and (on Bedrock) every invoice is escalated. Real runs cost a fraction of it."""
     invoices = sum(len({x["pdf_file"] for x in m.labels if x["has_pdf"]}) for m in months)
     plans = sum(x["mismatch_type"] not in CLEAN_TYPES for m in months for x in m.labels)
-    model = LITE if provider == "bedrock" else "claude-haiku-5-5"
+    model = model_for(provider)
     passages = 4 * research.PASSAGE_CHARS
     prompt = len(extraction.SYSTEM_PROMPT) + len(extraction.USER_PROMPT)
     usd = invoices * pricing.estimate_cost(model, prompt, 1, extraction.MAX_OUTPUT_TOKENS)
@@ -371,13 +371,24 @@ class _NoLedger:
         return False
 
 
+def model_for(provider: str) -> str:
+    return LITE if provider == "bedrock" else "claude-haiku-5-5"
+
+
 def pro_reader(mode: str, recording: Path, observe: Any = None) -> Any:
-    """Nova Pro reading an invoice on its own: what the escalation would have returned.
-    Live calls are recorded (and never repeated); replay looks them up."""
+    """Nova Pro reading an invoice on its own: what the escalation would have returned."""
+    return eval_client(PRO, mode, recording, observe)
+
+
+def eval_client(
+    model: str, mode: str, recording: Path, observe: Any = None, provider: str = "bedrock"
+) -> Any:
+    """A client outside the graph, for measurements. Live calls are recorded (and never
+    repeated); replay looks them up."""
     from agent_orchestrator.llm.recording import RecordedCache, Recorder
 
     recorder = Recorder(recording)
-    backend = runner.make_backend("bedrock", PRO)
+    backend = runner.make_backend(provider, model)
     if mode == "live":
         import os
 
@@ -387,7 +398,7 @@ def pro_reader(mode: str, recording: Path, observe: Any = None) -> Any:
         })  # fmt: skip
         client = LLMClient(
             backend, mode="live", recorder=recorder, spend=spend,
-            pacer=ModelPacers().of(PRO),
+            pacer=ModelPacers().of(model),
             cache=RecordedCache(_NoLedger(), recorder),
         )  # fmt: skip
     else:
