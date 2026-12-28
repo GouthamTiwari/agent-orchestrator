@@ -12,3 +12,5 @@
 *.txt text eol=lf
 *.pdf binary
 *.png binary
+# Reports are rebuilt and compared byte for byte.
+reports/** text eol=lf

@@ -202,13 +202,15 @@ def resume(
     _print_result(result)
 
 
-LATER_SUITES = {"robustness": "Task 20", "all": "Task 20"}
+SUITES = ("e2e", "extraction", "matching", "tuning", "baseline", "robustness")
+ALL_SUITES = ("e2e", "tuning", "baseline", "robustness")  # the rest are parts of e2e
 
 
 @app.command("eval")
 def eval_(
     suite: Annotated[
-        str, typer.Option(help="e2e, extraction, matching, tuning or baseline.")
+        str,
+        typer.Option(help="all, e2e, extraction, matching, tuning, baseline or robustness."),
     ] = "e2e",
     split: Annotated[str, typer.Option(help="dev or test.")] = "dev",
     live: Annotated[bool, typer.Option(help="Call the real model and record it.")] = False,
@@ -232,10 +234,15 @@ def eval_(
     from agent_orchestrator.eval import report
     from agent_orchestrator.eval import run as ev
 
-    if suite in LATER_SUITES:
-        raise typer.BadParameter(f"the {suite} suite arrives with {LATER_SUITES[suite]}")
-    if suite not in ("e2e", "extraction", "matching", "tuning", "baseline"):
-        raise typer.BadParameter("suite must be e2e, extraction, matching, tuning or baseline")
+    if suite == "all":
+        if live or fake:
+            raise typer.BadParameter("--suite all only replays recordings")
+        for one in ALL_SUITES:
+            if one != "tuning" or split == "dev":  # parameters are tuned on dev only
+                eval_(suite=one, split=split, out=out, data=data)
+        return
+    if suite not in SUITES:
+        raise typer.BadParameter(f"suite must be all, {', '.join(SUITES[:-1])} or {SUITES[-1]}")
     if live and fake:
         raise typer.BadParameter("--live and --fake contradict each other")
     if live and suite not in ("e2e", "baseline"):
@@ -246,6 +253,15 @@ def eval_(
     mode = "live" if live else "fake" if fake or not path.is_file() else "replay"
     try:
         months = ev.select(ev.load_months(split, data or ev.DEFAULT_OUT), business)
+        if suite == "robustness":
+            from agent_orchestrator.eval import robustness
+
+            found = robustness.run_robustness(split, months, path, typer.echo)
+            files = robustness.write(found, out or report.TMP.parent)
+            typer.echo(f"{len(files)} files in {out or report.TMP.parent}")
+            if not found["passed"]:
+                raise typer.Exit(1)
+            return
         if suite == "matching":
             mode, results = "no model", ev.run_matching(split, months)
         elif suite == "tuning":

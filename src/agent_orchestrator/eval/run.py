@@ -434,6 +434,7 @@ def run_e2e(
     progress: Any = lambda text: None,
     probe: bool = False,
     on_month: Any = None,
+    script_for: Any = None,
 ) -> dict[str, Any]:
     """Run every month through the graph to the approval gate and score the split.
 
@@ -446,6 +447,7 @@ def run_e2e(
         raise EvalError("replay and live need a recording file")
     if mode == "replay" and not recording.is_file():
         raise EvalError(f"no recording at {recording}; a live run makes one")
+    script_for = script_for or oracle  # fake mode: month -> the scripted model
     meter, guard = Meter(), load_guard()[0]
     if probe and (mode == "fake" or provider != "bedrock"):
         raise EvalError("the Nova Pro probe needs a live or recorded Bedrock run")
@@ -468,7 +470,7 @@ def run_e2e(
             for attempt in range(1, MONTH_ATTEMPTS + 1):
                 start = time.perf_counter()
                 runner.start_run(cfg, db_path=db, runs_dir=runs, observe=meter.observe,
-                                 script=oracle(m) if mode == "fake" else None)  # fmt: skip
+                                 script=script_for(m) if mode == "fake" else None)  # fmt: skip
                 seconds = time.perf_counter() - start
                 if mode != "live" or not meter.failures:
                     break

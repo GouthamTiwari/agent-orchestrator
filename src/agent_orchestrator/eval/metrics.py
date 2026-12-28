@@ -257,7 +257,7 @@ def cost_metrics(
     }
 
 
-# --- robustness (the suite itself is Task 20) -----------------------------------------------------
+# --- robustness (the suite is eval/robustness.py) -------------------------------------------------
 
 
 def duplicate_rows(keys: Iterable[str]) -> int:

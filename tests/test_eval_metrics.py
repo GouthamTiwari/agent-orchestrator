@@ -353,7 +353,7 @@ def test_cli_eval_smoke_on_the_fake_model(small, tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     ("args", "message"),
     [
-        (["--suite", "robustness"], "Task 20"),
+        (["--suite", "all", "--fake"], "only replays recordings"),
         (["--suite", "nope"], "suite must be"),
         (["--live", "--fake"], "contradict"),
         (["--live", "--split", "test"], "used once"),

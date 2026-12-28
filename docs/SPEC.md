@@ -537,6 +537,7 @@ Every live run records each model request/response to `data/recordings/<suite>.j
 - **Pause/resume from the UI:** start a run, it pauses at the gate; through the FastAPI test client approve/edit/reject every item; POST resume; assert the run finishes, edits are applied, the audit log has who/when/what.
 - **Pause for hours:** the same, but the resume happens in a **new process** reading only SQLite (proves nothing lived in memory).
 - **Idempotent re-run:** run the same month twice (new run ids); assert one approval per key, one outbox row per key, identical case rows.
+- **Hijacked model (added in Task 20):** every model answer on dev is replaced by a worst case (notes hidden, full confidence, our books repeated back, "nothing to do" for every case); assert that no case with a real difference is acted on automatically.
 
 ### 15.5 Single-LLM baseline (`eval/baseline.py`)
 - One call per business-month to the same model (Nova 2 Lite; Claude Haiku 5.5 in the main test) with the books CSV, the 2B JSON and the invoice images, asked to return a status and action per invoice as JSON.
