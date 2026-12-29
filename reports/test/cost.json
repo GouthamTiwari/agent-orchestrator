@@ -1,0 +1,74 @@
+{
+  "cost": {
+    "by_agent": {
+      "extraction": {
+        "calls": 265,
+        "tokens_in": 194187,
+        "tokens_out": 100884,
+        "usd": 0.391351
+      },
+      "planner": {
+        "calls": 135,
+        "tokens_in": 212505,
+        "tokens_out": 21657,
+        "usd": 0.138265
+      },
+      "research": {
+        "calls": 8,
+        "tokens_in": 7823,
+        "tokens_out": 1221,
+        "usd": 0.00634
+      }
+    },
+    "per_invoice": {
+      "tokens": 2161.8,
+      "usd_everything": 0.002152,
+      "usd_reading": 0.001572
+    },
+    "per_month": {
+      "months": 15,
+      "months_timed": 15,
+      "usd": 0.03573,
+      "wall_seconds_p50": 76.3,
+      "wall_seconds_p95": 94.2
+    },
+    "total": {
+      "calls": 408,
+      "tokens_in": 414515,
+      "tokens_out": 123762,
+      "usd": 0.535956
+    }
+  },
+  "meta": {
+    "answers": "test_e2e_bedrock.jsonl",
+    "cases": 296,
+    "frozen": "ead7b7588b00",
+    "label_review": {
+      "assistant_reviewed": 296
+    },
+    "models": [
+      "apac.amazon.nova-pro-v1:0",
+      "global.amazon.nova-2-lite-v1:0"
+    ],
+    "months": [
+      "B06-2026-08",
+      "B06-2026-09",
+      "B06-2026-10",
+      "B07-2026-08",
+      "B07-2026-09",
+      "B07-2026-10",
+      "B08-2026-08",
+      "B08-2026-09",
+      "B08-2026-10",
+      "B09-2026-08",
+      "B09-2026-09",
+      "B09-2026-10",
+      "B10-2026-08",
+      "B10-2026-09",
+      "B10-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-11-23",
+    "split": "test"
+  }
+}

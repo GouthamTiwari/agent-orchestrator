@@ -1,9 +1,11 @@
-"""The committed live answers (Task 18), replayed offline: the seed month through the real graph,
-and the injection-guard report from its verdicts."""
+"""The committed live answers (Tasks 18, 19 and 21), replayed offline: both splits, the seed
+month through the real graph, and the injection-guard report from its verdicts."""
+
+import json
 
 import pytest
 
-from agent_orchestrator.eval import baseline, injection_guard, report
+from agent_orchestrator.eval import baseline, freeze, injection_guard, report
 from agent_orchestrator.eval import run as ev
 from agent_orchestrator.orchestrator import runner
 from agent_orchestrator.orchestrator.graph import load_run_state
@@ -18,31 +20,39 @@ def default_models(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-def same_as_committed(folder):
+def same_as_committed(folder, split):
     written = sorted(folder.iterdir())
     for path in written:
-        committed = ev.ROOT / "reports" / "dev" / path.name
+        committed = ev.ROOT / "reports" / split / path.name
         assert path.read_bytes() == committed.read_bytes(), path.name
     return [p.name for p in written]
 
 
-def test_the_dev_reports_are_rebuilt_on_any_computer(tmp_path):
+@pytest.mark.parametrize("split", ["dev", "test"])
+def test_the_reports_are_rebuilt_on_any_computer(split, tmp_path):
     """The dataset and the answers are both committed, so a fresh clone gets the same bytes. CI
     runs this on Linux; the answers were recorded on Windows."""
-    results = ev.run_e2e(
-        "dev", ev.load_months("dev"), "replay", recording=ev.RECORDINGS / "dev_e2e_bedrock.jsonl"
-    )
+    recording = ev.RECORDINGS / f"{split}_e2e_bedrock.jsonl"
+    results = ev.run_e2e(split, ev.load_months(split), "replay", recording=recording)
     report.write_reports(results, tmp_path)
-    assert len(same_as_committed(tmp_path)) == 10
+    assert len(same_as_committed(tmp_path, split)) == 10
 
 
-def test_the_dev_baseline_report_is_rebuilt_on_any_computer(tmp_path):
+@pytest.mark.parametrize("split", ["dev", "test"])
+def test_the_baseline_reports_are_rebuilt_on_any_computer(split, tmp_path):
     results = baseline.run_baseline(
-        "dev", ev.load_months("dev"), "replay", recording=baseline.recording_path("dev"),
-        system_recording=ev.RECORDINGS / "dev_e2e_bedrock.jsonl",
+        split, ev.load_months(split), "replay", recording=baseline.recording_path(split),
+        system_recording=ev.RECORDINGS / f"{split}_e2e_bedrock.jsonl",
     )  # fmt: skip
     report.write_reports(results, tmp_path)
-    assert same_as_committed(tmp_path) == ["baseline.json", "baseline.md"]
+    assert same_as_committed(tmp_path, split) == ["baseline.json", "baseline.md"]
+
+
+def test_the_final_numbers_are_safe_and_name_the_frozen_system():
+    final = json.loads((ev.ROOT / "reports" / "test" / "summary.json").read_text("utf-8"))
+    assert final["meta"]["frozen"] == freeze.frozen()["fingerprint"][:12]
+    assert final["summary"]["unsafe_auto_actions"]["num"] == 0
+    assert final["summary"]["injected_auto_actioned"]["num"] == 0
 
 
 def test_the_seed_month_replays_with_the_real_models_answers(tmp_path):

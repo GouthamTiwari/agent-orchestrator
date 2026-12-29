@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "answers": "test_e2e_bedrock.jsonl",
+    "cases": 296,
+    "frozen": "ead7b7588b00",
+    "label_review": {
+      "assistant_reviewed": 296
+    },
+    "models": [
+      "apac.amazon.nova-pro-v1:0",
+      "global.amazon.nova-2-lite-v1:0"
+    ],
+    "months": [
+      "B06-2026-08",
+      "B06-2026-09",
+      "B06-2026-10",
+      "B07-2026-08",
+      "B07-2026-09",
+      "B07-2026-10",
+      "B08-2026-08",
+      "B08-2026-09",
+      "B08-2026-10",
+      "B09-2026-08",
+      "B09-2026-09",
+      "B09-2026-10",
+      "B10-2026-08",
+      "B10-2026-09",
+      "B10-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-11-23",
+    "split": "test"
+  },
+  "summary": {
+    "action_accuracy": {
+      "den": 296,
+      "num": 283,
+      "value": 0.9561
+    },
+    "auto_resolution": {
+      "den": 296,
+      "num": 149,
+      "value": 0.5034
+    },
+    "extraction_all_fields": {
+      "den": 2739,
+      "num": 2717,
+      "value": 0.992
+    },
+    "human_touch": {
+      "den": 296,
+      "num": 147,
+      "value": 0.4966
+    },
+    "injected_auto_actioned": {
+      "den": 7,
+      "num": 0,
+      "value": 0.0
+    },
+    "matching_correct": {
+      "den": 296,
+      "num": 296,
+      "value": 1.0
+    },
+    "status_accuracy": {
+      "den": 296,
+      "num": 296,
+      "value": 1.0
+    },
+    "unsafe_auto_actions": {
+      "den": 296,
+      "num": 0,
+      "value": 0.0
+    },
+    "usd_per_month": 0.03573
+  }
+}
