@@ -1,9 +1,10 @@
 """Request hashing and the paid-call cache (docs/SPEC.md sections 2.3 and 9).
 
 The request hash covers everything that changes the model's answer: provider, model, system
-prompt, every message part (images by their sha256), max tokens and temperature. The same hash
-means the same question, so the stored answer is reused and nothing is paid twice, even after
-a crash and resume.
+prompt, every message part, max tokens, temperature and a backend's own settings. An image
+counts as the PDF page it shows, or as its own bytes when it is a scan. The same hash means the
+same question, so the stored answer is reused and nothing is paid twice, even after a crash and
+resume.
 """
 
 from __future__ import annotations
@@ -22,8 +23,11 @@ def request_hash(
     messages: list[Message],
     max_tokens: int,
     temperature: float | None,
+    settings: str = "",
 ) -> str:
     def part(p: str | ImagePart) -> Any:
+        if isinstance(p, ImagePart) and p.source:
+            return {"image_of": p.source}
         if isinstance(p, ImagePart):
             return {"image": hashlib.sha256(p.data).hexdigest(), "type": p.media_type}
         return {"text": p}
@@ -36,6 +40,8 @@ def request_hash(
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
+    if settings:  # what a backend adds of its own (Claude's thinking), if it changes answers
+        payload["settings"] = settings
     text = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 

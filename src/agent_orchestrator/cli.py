@@ -202,7 +202,7 @@ def resume(
     _print_result(result)
 
 
-SUITES = ("e2e", "extraction", "matching", "tuning", "baseline", "robustness")
+SUITES = ("e2e", "extraction", "matching", "tuning", "baseline", "robustness", "models")
 ALL_SUITES = ("e2e", "tuning", "baseline", "robustness")  # the rest are parts of e2e
 
 
@@ -210,7 +210,7 @@ ALL_SUITES = ("e2e", "tuning", "baseline", "robustness")  # the rest are parts o
 def eval_(
     suite: Annotated[
         str,
-        typer.Option(help="all, e2e, extraction, matching, tuning, baseline or robustness."),
+        typer.Option(help="all, e2e, extraction, matching, tuning, baseline, robustness, models."),
     ] = "e2e",
     split: Annotated[str, typer.Option(help="dev or test.")] = "dev",
     live: Annotated[bool, typer.Option(help="Call the real model and record it.")] = False,
@@ -239,7 +239,7 @@ def eval_(
             raise typer.BadParameter("--suite all only replays recordings")
         for one in ALL_SUITES:
             if one != "tuning" or split == "dev":  # parameters are tuned on dev only
-                eval_(suite=one, split=split, out=out, data=data)
+                eval_(suite=one, split=split, provider=provider, out=out, data=data)
         return
     if suite not in SUITES:
         raise typer.BadParameter(f"suite must be all, {', '.join(SUITES[:-1])} or {SUITES[-1]}")
@@ -248,7 +248,13 @@ def eval_(
     if live and suite not in ("e2e", "baseline"):
         raise typer.BadParameter("only e2e and baseline run live; the others replay e2e")
     if live and split == "test":
-        raise typer.BadParameter("the test split is used once, for the final runs (Task 21)")
+        from agent_orchestrator.eval.freeze import require_frozen
+
+        try:
+            typer.echo(f"Frozen system {require_frozen()['fingerprint'][:12]}: unchanged.")
+        except ev.EvalError as exc:
+            typer.echo(f"Not run: {exc}", err=True)
+            raise typer.Exit(1) from exc
     path = recording or ev.RECORDINGS / f"{split}_e2e_{provider}.jsonl"
     mode = "live" if live else "fake" if fake or not path.is_file() else "replay"
     try:
@@ -261,6 +267,12 @@ def eval_(
             typer.echo(f"{len(files)} files in {out or report.TMP.parent}")
             if not found["passed"]:
                 raise typer.Exit(1)
+            return
+        if suite == "models":
+            from agent_orchestrator.eval import main_test
+
+            for f in main_test.write(split, out or report.TMP.parent):
+                typer.echo(str(f))
             return
         if suite == "matching":
             mode, results = "no model", ev.run_matching(split, months)
@@ -313,13 +325,29 @@ def eval_(
         recorded = mode in ("live", "replay")
         # A partial run (some businesses) is a step, not the split's result.
         partial = bool(business)
-        target = out or (report.TMP.parent if recorded and not partial else report.TMP) / split
+        target = out or (
+            report.TMP.parent if recorded and not partial else report.TMP
+        ) / report.folder(split, provider)
         only = "extraction" if suite == "extraction" else None
         files = report.write_reports(results, target, only)
     except (ev.EvalError, ev.RecordingMissing, report.FakeReportMisplaced) as exc:
         typer.echo(f"Not run: {exc}", err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"{mode}: {len(files)} files in {target}")
+
+
+@app.command("freeze-test")
+def freeze_test() -> None:
+    """Fingerprint the system before the test split is used. Live test runs need it."""
+    from agent_orchestrator.eval import run as ev
+    from agent_orchestrator.eval.freeze import FREEZE, freeze
+
+    try:
+        data = freeze()
+    except ev.EvalError as exc:
+        typer.echo(f"Not frozen: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{data['fingerprint'][:12]}: {data['files']} files, saved to {FREEZE}")
 
 
 approvals_app = typer.Typer(help="Decide what the policy sent to a person.", no_args_is_help=True)

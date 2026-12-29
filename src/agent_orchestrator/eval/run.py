@@ -39,7 +39,7 @@ from agent_orchestrator.eval import metrics
 from agent_orchestrator.eval.generate import DEFAULT_LABELS, DEFAULT_OUT, ROOT
 from agent_orchestrator.interfaces.adapters import load_guard
 from agent_orchestrator.llm import pricing
-from agent_orchestrator.llm.client import LLMClient
+from agent_orchestrator.llm.client import AnthropicBackend, LLMClient
 from agent_orchestrator.llm.recording import RecordingMissing
 from agent_orchestrator.llm.retry import ModelPacers, failure_name
 from agent_orchestrator.llm.types import LLMResult
@@ -291,13 +291,23 @@ def estimate(months: list[Month], provider: str = "bedrock") -> dict[str, Any]:
     plans = sum(x["mismatch_type"] not in CLEAN_TYPES for m in months for x in m.labels)
     model = model_for(provider)
     passages = 4 * research.PASSAGE_CHARS
+
+    def most(agent: Any) -> int:
+        return longest(provider, agent.MAX_OUTPUT_TOKENS)
+
     prompt = len(extraction.SYSTEM_PROMPT) + len(extraction.USER_PROMPT)
-    usd = invoices * pricing.estimate_cost(model, prompt, 1, extraction.MAX_OUTPUT_TOKENS)
+    usd = invoices * pricing.estimate_cost(model, prompt, 1, most(extraction))
     usd += plans * pricing.estimate_cost(
-        model, len(planner.SYSTEM_PROMPT) + passages + 4000, 0, planner.MAX_OUTPUT_TOKENS
+        model,
+        len(planner.SYSTEM_PROMPT) + passages + 4000,
+        0,
+        most(planner),
     )
     usd += len(research.QUERIES) * pricing.estimate_cost(
-        model, len(research.SYSTEM_PROMPT) + passages, 0, research.MAX_OUTPUT_TOKENS
+        model,
+        len(research.SYSTEM_PROMPT) + passages,
+        0,
+        most(research),
     )
     calls = invoices + plans + len(research.QUERIES)
     if provider == "bedrock":
@@ -341,7 +351,11 @@ def _undecided(case_key: str):
 def _meta(split: str, months: list[Month], answers: str, models: list[str]) -> dict[str, Any]:
     labels = [x for m in months for x in m.labels]
     reviews = Counter(x.get("review_status", "unreviewed") for x in labels)
+    from agent_orchestrator.eval.freeze import frozen
+
+    state = frozen() if split == "test" else None
     return {
+        **({"frozen": state["fingerprint"][:12]} if state else {}),
         "split": split,
         "answers": answers,  # "fake", "none" or the recording's file name
         "models": models,
@@ -349,7 +363,7 @@ def _meta(split: str, months: list[Month], answers: str, models: list[str]) -> d
         "cases": len(labels),
         "label_review": dict(sorted(reviews.items())),
         "policy": policy_version(default_policy()),
-        "prices_checked_on": pricing.PRICES_CHECKED_ON.isoformat(),
+        "prices_checked_on": pricing.checked_on(models).isoformat(),
     }
 
 
@@ -373,6 +387,11 @@ class _NoLedger:
 
 def model_for(provider: str) -> str:
     return LITE if provider == "bedrock" else "claude-haiku-5-5"
+
+
+def longest(provider: str, max_tokens: int) -> int:
+    """The most output tokens a call can be billed for (Claude's thinking included)."""
+    return max_tokens if provider == "bedrock" else AnthropicBackend.output_limit(max_tokens)
 
 
 def pro_reader(mode: str, recording: Path, observe: Any = None) -> Any:

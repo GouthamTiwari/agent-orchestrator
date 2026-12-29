@@ -1,0 +1,96 @@
+{
+  "business_id": "B04",
+  "name": "Placeholder Pharma Distributors (fictional)",
+  "gstin": "33TTUXB9937H1Z9",
+  "state": "33",
+  "suppliers": [
+    {
+      "code": "B04-S01",
+      "name": "Test Paper Traders",
+      "gstin": "37WCNTQ8957J1ZQ",
+      "state": "37",
+      "language": "te",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B04-S02",
+      "name": "Imaginary Packaging Enterprises",
+      "gstin": "22CWZJK8512U1ZP",
+      "state": "22",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S03",
+      "name": "Sample Rubber Works",
+      "gstin": "22WTPTN5598W1ZE",
+      "state": "22",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S04",
+      "name": "Model Electricals Mills",
+      "gstin": "33KGRWW8344H1Z2",
+      "state": "33",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S05",
+      "name": "Example Printing LLP",
+      "gstin": "20CUWJC2130F1ZH",
+      "state": "20",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S06",
+      "name": "Pretend Paints Works",
+      "gstin": "33RAJES2929D1ZX",
+      "state": "33",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S07",
+      "name": "Sample Bearings Ltd",
+      "gstin": "33UMSBE4053B1ZP",
+      "state": "33",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S08",
+      "name": "Notional Packaging Industries",
+      "gstin": "33FKLXD4567Q1Z1",
+      "state": "33",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S09",
+      "name": "Test Printing Ltd",
+      "gstin": "33CRKQU6554G1ZA",
+      "state": "33",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S10",
+      "name": "Fictional Paints Industries",
+      "gstin": "33RNNSU6591Y1ZQ",
+      "state": "33",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B04-S11",
+      "name": "Pretend Glassware Ltd",
+      "gstin": "33ZNRYE7354E1ZS",
+      "state": "33",
+      "language": "hi",
+      "filing": "quarterly"
+    }
+  ]
+}

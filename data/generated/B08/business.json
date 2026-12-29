@@ -1,0 +1,104 @@
+{
+  "business_id": "B08",
+  "name": "Imaginary Agro Supplies (fictional)",
+  "gstin": "19GSWDC8757Z1ZF",
+  "state": "19",
+  "suppliers": [
+    {
+      "code": "B08-S01",
+      "name": "Demo Textiles Co",
+      "gstin": "01ANKPN9279E1ZS",
+      "state": "01",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S02",
+      "name": "Model Ceramics Enterprises",
+      "gstin": "21AJJFL4761U1Z4",
+      "state": "21",
+      "language": "hi",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B08-S03",
+      "name": "Placeholder Logistics Co",
+      "gstin": "20MGCUR3122Z1ZC",
+      "state": "20",
+      "language": "te",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B08-S04",
+      "name": "Test Glassware Works",
+      "gstin": "19MMNVX5081E1ZS",
+      "state": "19",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S05",
+      "name": "Pretend Bearings Works",
+      "gstin": "19AYFDE5440E1ZD",
+      "state": "19",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S06",
+      "name": "Notional Glassware Traders",
+      "gstin": "19GFRAL7686A1ZL",
+      "state": "19",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S07",
+      "name": "Trial Electricals Ltd",
+      "gstin": "19UFJHS9653D1ZT",
+      "state": "19",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S08",
+      "name": "Specimen Ceramics Ltd",
+      "gstin": "19UTXMH9541S1ZW",
+      "state": "19",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S09",
+      "name": "Specimen Rubber Industries",
+      "gstin": "03JJNMP3287Z1ZT",
+      "state": "03",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S10",
+      "name": "Model Glassware LLP",
+      "gstin": "19ZJWZC6046L1ZB",
+      "state": "19",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S11",
+      "name": "Fictional Packaging LLP",
+      "gstin": "19SYMUF5256B1ZO",
+      "state": "19",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B08-S12",
+      "name": "Example Rubber Co",
+      "gstin": "19BMBUT5346Y1ZG",
+      "state": "19",
+      "language": "te",
+      "filing": "monthly"
+    }
+  ]
+}

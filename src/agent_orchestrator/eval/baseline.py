@@ -40,7 +40,7 @@ from agent_orchestrator.models.cases import ActionKind, MismatchType
 from agent_orchestrator.orchestrator.graph import decide_case
 from agent_orchestrator.orchestrator.state import PlanNote
 from agent_orchestrator.policy.engine import default_policy
-from agent_orchestrator.render import render_page_png
+from agent_orchestrator.render import page_image
 
 MAX_IMAGES = 20
 MAX_RETRIES = 2
@@ -131,12 +131,7 @@ def question(month: ev.Month, chunk: dict[str, Any]) -> Message:
         )
     parts: list[str | ImagePart] = []
     for name, doc in chunk["files"]:
-        image = (
-            ImagePart(render_page_png(doc), "image/png")
-            if doc.suffix == ".pdf"
-            else ImagePart(doc.read_bytes(), "image/jpeg")
-        )
-        parts += [f"INVOICE {name}:", image]
+        parts += [f"INVOICE {name}:", page_image(doc)]
     rows = ",\n".join(json.dumps(r, ensure_ascii=False) for r in portal["invoices"])
     parts.append(
         USER_PROMPT.substitute(
@@ -335,7 +330,10 @@ def estimate(months: list[ev.Month], provider: str = "bedrock") -> dict[str, Any
                 calls += 1
                 again = MAX_OUTPUT_TOKENS * pricing.CHARS_PER_TOKEN if attempt else 0
                 usd += pricing.estimate_cost(
-                    model, chars + again, len(chunk["files"]), MAX_OUTPUT_TOKENS
+                    model,
+                    chars + again,
+                    len(chunk["files"]),
+                    ev.longest(provider, MAX_OUTPUT_TOKENS),
                 )
     return {"max_calls": calls, "max_usd": round(usd, 2)}
 

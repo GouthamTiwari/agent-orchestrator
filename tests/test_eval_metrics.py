@@ -356,7 +356,6 @@ def test_cli_eval_smoke_on_the_fake_model(small, tmp_path, monkeypatch):
         (["--suite", "all", "--fake"], "only replays recordings"),
         (["--suite", "nope"], "suite must be"),
         (["--live", "--fake"], "contradict"),
-        (["--live", "--split", "test"], "used once"),
         (["--live", "--suite", "matching"], "only e2e and baseline run live"),
     ],
 )

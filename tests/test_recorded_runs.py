@@ -3,44 +3,50 @@ and the injection-guard report from its verdicts."""
 
 import pytest
 
-from agent_orchestrator.agents import extraction
-from agent_orchestrator.eval import injection_guard
+from agent_orchestrator.eval import baseline, injection_guard, report
 from agent_orchestrator.eval import run as ev
-from agent_orchestrator.llm.client import LLMClient
-from agent_orchestrator.llm.recording import Recorder, RecordingMissing
-from agent_orchestrator.llm.types import ImagePart, Message
 from agent_orchestrator.orchestrator import runner
 from agent_orchestrator.orchestrator.graph import load_run_state
-from agent_orchestrator.render import render_page_png
 
 SEED_RECORDING = ev.RECORDINGS / "dev_seed_bedrock.jsonl"
 
 
-@pytest.fixture
-def seed_recording(monkeypatch):
-    """Answers are looked up by a hash that covers the image bytes, so a machine that draws
-    the invoices differently from the one that recorded them cannot replay."""
+@pytest.fixture(autouse=True)
+def default_models(monkeypatch):
     for name in ("BEDROCK_VISION_MODEL_ID", "BEDROCK_TEXT_MODEL_ID",
                  "BEDROCK_VISION_ESCALATION_MODEL_ID"):  # fmt: skip
         monkeypatch.delenv(name, raising=False)
-    pdf = next(iter(sorted((runner.SEED_DIR / "invoices").glob("*.pdf"))))
-    client = LLMClient(
-        runner.make_backend("bedrock", ev.LITE), mode="replay", recorder=Recorder(SEED_RECORDING)
+
+
+def same_as_committed(folder):
+    written = sorted(folder.iterdir())
+    for path in written:
+        committed = ev.ROOT / "reports" / "dev" / path.name
+        assert path.read_bytes() == committed.read_bytes(), path.name
+    return [p.name for p in written]
+
+
+def test_the_dev_reports_are_rebuilt_on_any_computer(tmp_path):
+    """The dataset and the answers are both committed, so a fresh clone gets the same bytes. CI
+    runs this on Linux; the answers were recorded on Windows."""
+    results = ev.run_e2e(
+        "dev", ev.load_months("dev"), "replay", recording=ev.RECORDINGS / "dev_e2e_bedrock.jsonl"
     )
-    image = ImagePart(render_page_png(pdf), "image/png")
-    try:
-        client.complete(
-            "extract", [Message.user(image, extraction.USER_PROMPT)],
-            system=extraction.SYSTEM_PROMPT, max_tokens=extraction.MAX_OUTPUT_TOKENS,
-            temperature=0.0,
-        )  # fmt: skip
-    except RecordingMissing:
-        pytest.skip("this machine renders the invoices to different bytes than the recording")
-    return SEED_RECORDING
+    report.write_reports(results, tmp_path)
+    assert len(same_as_committed(tmp_path)) == 10
 
 
-def test_the_seed_month_replays_with_the_real_models_answers(seed_recording, tmp_path):
-    cfg = runner.demo_config("seed", mode="replay", recording=str(seed_recording))
+def test_the_dev_baseline_report_is_rebuilt_on_any_computer(tmp_path):
+    results = baseline.run_baseline(
+        "dev", ev.load_months("dev"), "replay", recording=baseline.recording_path("dev"),
+        system_recording=ev.RECORDINGS / "dev_e2e_bedrock.jsonl",
+    )  # fmt: skip
+    report.write_reports(results, tmp_path)
+    assert same_as_committed(tmp_path) == ["baseline.json", "baseline.md"]
+
+
+def test_the_seed_month_replays_with_the_real_models_answers(tmp_path):
+    cfg = runner.demo_config("seed", mode="replay", recording=str(SEED_RECORDING))
     result = runner.start_run(cfg, db_path=tmp_path / "s.sqlite", runs_dir=tmp_path / "runs")
     assert result.status == "paused"
     state = load_run_state(tmp_path / "s.sqlite", "seed")

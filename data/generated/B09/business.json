@@ -1,0 +1,88 @@
+{
+  "business_id": "B09",
+  "name": "Dummy Electronics Bazaar (fictional)",
+  "gstin": "32CASHY7873B1ZK",
+  "state": "32",
+  "suppliers": [
+    {
+      "code": "B09-S01",
+      "name": "Sample Packaging Co",
+      "gstin": "03FLDXJ1853Z1ZV",
+      "state": "03",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B09-S02",
+      "name": "Hypothetical Plastics Traders",
+      "gstin": "01KAZGW1575M1Z4",
+      "state": "01",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B09-S03",
+      "name": "Dummy Electricals LLP",
+      "gstin": "08MRVPU9522X1ZN",
+      "state": "08",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B09-S04",
+      "name": "Dummy Office Supplies Works",
+      "gstin": "32LAFFL7693T1Z2",
+      "state": "32",
+      "language": "hi",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B09-S05",
+      "name": "Test Electricals Co",
+      "gstin": "32VMCJM5089N1ZE",
+      "state": "32",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B09-S06",
+      "name": "Fictional Plastics Mills",
+      "gstin": "32GPQCF2006F1Z1",
+      "state": "32",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B09-S07",
+      "name": "Pretend Packaging Enterprises",
+      "gstin": "32JLCAR6969E1ZI",
+      "state": "32",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B09-S08",
+      "name": "Dummy Cables Works",
+      "gstin": "32XJWME0006E1ZC",
+      "state": "32",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B09-S09",
+      "name": "Pretend Glassware Enterprises",
+      "gstin": "32GLBFV3715L1ZF",
+      "state": "32",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B09-S10",
+      "name": "Hypothetical Bearings Co",
+      "gstin": "32YKNKH3035G1Z4",
+      "state": "32",
+      "language": "en",
+      "filing": "monthly"
+    }
+  ]
+}

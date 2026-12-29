@@ -1,0 +1,88 @@
+{
+  "business_id": "B02",
+  "name": "Sample Retail LLP (fictional)",
+  "gstin": "29UFZDZ7262P1ZV",
+  "state": "29",
+  "suppliers": [
+    {
+      "code": "B02-S01",
+      "name": "Pretend Bearings Enterprises",
+      "gstin": "01MSHRC7203D1Z6",
+      "state": "01",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B02-S02",
+      "name": "Example Rubber Enterprises",
+      "gstin": "20TGRXW4423B1ZM",
+      "state": "20",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B02-S03",
+      "name": "Trial Plastics Traders",
+      "gstin": "20UNABQ5927L1Z6",
+      "state": "20",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B02-S04",
+      "name": "Dummy Paper Mills",
+      "gstin": "21HPQAG5026P1ZB",
+      "state": "21",
+      "language": "hi",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B02-S05",
+      "name": "Dummy Bearings Industries",
+      "gstin": "37ADSTM4178R1Z4",
+      "state": "37",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B02-S06",
+      "name": "Test Bearings Works",
+      "gstin": "29VAFKS7965E1ZT",
+      "state": "29",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B02-S07",
+      "name": "Model Plastics Enterprises",
+      "gstin": "29CDCPD5915R1Z1",
+      "state": "29",
+      "language": "te",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B02-S08",
+      "name": "Model Rubber Mills",
+      "gstin": "20AGEQW7653U1ZF",
+      "state": "20",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B02-S09",
+      "name": "Example Packaging Works",
+      "gstin": "29WGESR3024N1Z9",
+      "state": "29",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B02-S10",
+      "name": "Trial Textiles Mills",
+      "gstin": "29ZAASR1841H1ZU",
+      "state": "29",
+      "language": "hi",
+      "filing": "quarterly"
+    }
+  ]
+}

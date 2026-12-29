@@ -1,0 +1,80 @@
+{
+  "business_id": "B10",
+  "name": "Test Kitchen Equipment Co (fictional)",
+  "gstin": "06HLNZH5625V1ZH",
+  "state": "06",
+  "suppliers": [
+    {
+      "code": "B10-S01",
+      "name": "Fictional Cables Co",
+      "gstin": "08RSKNG7620Z1ZA",
+      "state": "08",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B10-S02",
+      "name": "Model Valves Works",
+      "gstin": "23EVAUX3990L1ZN",
+      "state": "23",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B10-S03",
+      "name": "Model Paper Ltd",
+      "gstin": "03MNQNW4169P1ZR",
+      "state": "03",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B10-S04",
+      "name": "Pretend Office Supplies Industries",
+      "gstin": "06QEPSV2328Y1ZL",
+      "state": "06",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B10-S05",
+      "name": "Specimen Valves Enterprises",
+      "gstin": "06PTTSV6787N1ZM",
+      "state": "06",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B10-S06",
+      "name": "Example Fasteners Ltd",
+      "gstin": "06WEXTU9249T1ZY",
+      "state": "06",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B10-S07",
+      "name": "Trial Bearings Mills",
+      "gstin": "06DZKPD2327Z1ZJ",
+      "state": "06",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B10-S08",
+      "name": "Trial Paints Traders",
+      "gstin": "06XQVZN3189P1ZI",
+      "state": "06",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B10-S09",
+      "name": "Dummy Office Supplies Enterprises",
+      "gstin": "06NTUVH5207G1ZX",
+      "state": "06",
+      "language": "te",
+      "filing": "monthly"
+    }
+  ]
+}

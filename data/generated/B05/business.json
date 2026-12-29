@@ -1,0 +1,80 @@
+{
+  "business_id": "B05",
+  "name": "Specimen Hardware Mart (fictional)",
+  "gstin": "24LZNQF4925X1Z2",
+  "state": "24",
+  "suppliers": [
+    {
+      "code": "B05-S01",
+      "name": "Fictional Textiles Co",
+      "gstin": "10PTNKY4719X1ZC",
+      "state": "10",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B05-S02",
+      "name": "Demo Bearings Traders",
+      "gstin": "03DPLFU9778N1Z7",
+      "state": "03",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B05-S03",
+      "name": "Pretend Office Supplies Mills",
+      "gstin": "20JDQLQ8304A1ZV",
+      "state": "20",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B05-S04",
+      "name": "Mock Ceramics LLP",
+      "gstin": "21ZYTSJ3311G1ZV",
+      "state": "21",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B05-S05",
+      "name": "Trial Paper LLP",
+      "gstin": "24VHPLW5175E1ZJ",
+      "state": "24",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B05-S06",
+      "name": "Placeholder Electricals Co",
+      "gstin": "24VEQMF3946Q1ZF",
+      "state": "24",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B05-S07",
+      "name": "Trial Packaging Co",
+      "gstin": "24UJFUT1444B1ZS",
+      "state": "24",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B05-S08",
+      "name": "Trial Paints Co",
+      "gstin": "37RNXNS7099F1ZI",
+      "state": "37",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B05-S09",
+      "name": "Model Office Supplies LLP",
+      "gstin": "24AHXRH2652P1ZK",
+      "state": "24",
+      "language": "en",
+      "filing": "monthly"
+    }
+  ]
+}

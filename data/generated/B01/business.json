@@ -1,0 +1,80 @@
+{
+  "business_id": "B01",
+  "name": "Example Traders Pvt Ltd (fictional)",
+  "gstin": "36PAJYC0471G1Z5",
+  "state": "36",
+  "suppliers": [
+    {
+      "code": "B01-S01",
+      "name": "Sample Printing Co",
+      "gstin": "01SRWKG0565K1ZF",
+      "state": "01",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B01-S02",
+      "name": "Model Fasteners Ltd",
+      "gstin": "08XPQUC2255X1Z1",
+      "state": "08",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B01-S03",
+      "name": "Placeholder Plastics LLP",
+      "gstin": "08LVDWF4017P1ZR",
+      "state": "08",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B01-S04",
+      "name": "Pretend Chemicals Ltd",
+      "gstin": "36RHUTK0981Q1ZO",
+      "state": "36",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B01-S05",
+      "name": "Mock Paints Enterprises",
+      "gstin": "36GQDRX4322Z1ZF",
+      "state": "36",
+      "language": "hi",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B01-S06",
+      "name": "Example Printing Mills",
+      "gstin": "23LCECA9905C1ZN",
+      "state": "23",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B01-S07",
+      "name": "Fictional Plastics Traders",
+      "gstin": "36BLFUH1985C1ZY",
+      "state": "36",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B01-S08",
+      "name": "Mock Fasteners Mills",
+      "gstin": "36ERZXE4933C1Z2",
+      "state": "36",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B01-S09",
+      "name": "Pretend Logistics Traders",
+      "gstin": "36LQAZV8070F1ZR",
+      "state": "36",
+      "language": "en",
+      "filing": "quarterly"
+    }
+  ]
+}

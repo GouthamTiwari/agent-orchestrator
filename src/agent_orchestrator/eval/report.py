@@ -23,6 +23,11 @@ class FakeReportMisplaced(ValueError):
     """Fake-model numbers may only be written under reports/tmp/."""
 
 
+def folder(split: str, provider: str = "bedrock") -> str:
+    """Where a split's reports live: ``dev``, ``test``, ``test_claude``."""
+    return split if provider == "bedrock" else f"{split}_claude"
+
+
 def _pct(r: dict[str, Any] | None) -> str:
     if r is None or r["value"] is None:
         return "not measured"
@@ -54,7 +59,8 @@ def _header(title: str, meta: dict[str, Any]) -> list[str]:
         f"{meta['cases']} labelled cases (labels: {review})",
         f"- Answers: {answers}"
         + (f"; models: {', '.join(meta['models'])}" if meta["models"] else ""),
-        f"- Policy: `{meta['policy']}`",
+        f"- Policy: `{meta['policy']}`"
+        + (f"; frozen before the run: `{meta['frozen']}`" if meta.get("frozen") else ""),
         "",
     ]
 

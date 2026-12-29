@@ -10,8 +10,14 @@ MediaType = Literal["image/png", "image/jpeg"]
 
 @dataclass(frozen=True)
 class ImagePart:
+    """An image for the model. ``source`` names what the image was made from (a PDF's sha256,
+    the resolution and the page). Two computers can draw the same PDF page to slightly
+    different pixels, so a request is identified by its source where there is one and by the
+    image's own bytes otherwise."""
+
     data: bytes
     media_type: MediaType = "image/png"
+    source: str = ""
 
     def __repr__(self) -> str:  # never dump image bytes into logs
         return f"ImagePart({self.media_type}, {len(self.data)} bytes)"

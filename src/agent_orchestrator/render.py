@@ -10,11 +10,14 @@ hash (it covers the image) stable across a crash and resume.
 
 from __future__ import annotations
 
+import hashlib
 import io
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pypdfium2 as pdfium
+
+from agent_orchestrator.llm.types import ImagePart
 
 RENDER_DPI = 150  # A4 at 150 DPI is about 1240 x 1754 pixels
 _PDFIUM = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pdfium")
@@ -54,6 +57,16 @@ def _text(pdf_path: str) -> str:
 def render_page_png(pdf_path: Path | str, dpi: int = RENDER_DPI, page_index: int = 0) -> bytes:
     """Page ``page_index`` (default the first) as PNG bytes."""
     return _PDFIUM.submit(_render, str(pdf_path), dpi, page_index).result()
+
+
+def page_image(path: Path | str) -> ImagePart:
+    """What a model is shown of a document: page 1 of a PDF, or a scan as it is."""
+    path = Path(path)
+    if path.suffix.lower() == ".pdf":
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        return ImagePart(render_page_png(path), "image/png", f"pdf:{sha}:{RENDER_DPI}dpi:page1")
+    jpeg = path.suffix.lower() in (".jpg", ".jpeg")
+    return ImagePart(path.read_bytes(), "image/jpeg" if jpeg else "image/png")
 
 
 def pdf_text_layer(pdf_path: Path | str) -> str:

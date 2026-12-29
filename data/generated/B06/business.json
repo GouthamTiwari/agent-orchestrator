@@ -1,0 +1,104 @@
+{
+  "business_id": "B06",
+  "name": "Mock Auto Components (fictional)",
+  "gstin": "07TPAAQ0915W1ZL",
+  "state": "07",
+  "suppliers": [
+    {
+      "code": "B06-S01",
+      "name": "Placeholder Bearings Traders",
+      "gstin": "01NMDJD6771P1ZW",
+      "state": "01",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S02",
+      "name": "Placeholder Electricals Works",
+      "gstin": "20NHVXP7614S1ZN",
+      "state": "20",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S03",
+      "name": "Trial Bearings Enterprises",
+      "gstin": "08UKWZU4176T1ZG",
+      "state": "08",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B06-S04",
+      "name": "Imaginary Rubber Enterprises",
+      "gstin": "07KFTXH1389C1ZL",
+      "state": "07",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S05",
+      "name": "Notional Cables Co",
+      "gstin": "07YLQUY0993F1ZG",
+      "state": "07",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S06",
+      "name": "Model Textiles Enterprises",
+      "gstin": "07CVAMY1267Q1ZY",
+      "state": "07",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S07",
+      "name": "Fictional Ceramics Mills",
+      "gstin": "07GNZRZ8611J1ZM",
+      "state": "07",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S08",
+      "name": "Hypothetical Office Supplies Co",
+      "gstin": "08YEJLH5351H1Z1",
+      "state": "08",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S09",
+      "name": "Mock Glassware LLP",
+      "gstin": "08UTSLD5933B1ZD",
+      "state": "08",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S10",
+      "name": "Trial Ceramics Enterprises",
+      "gstin": "07EMSCQ2419H1ZC",
+      "state": "07",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S11",
+      "name": "Notional Bearings LLP",
+      "gstin": "07KMXTQ8535W1ZU",
+      "state": "07",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B06-S12",
+      "name": "Notional Chemicals Industries",
+      "gstin": "07XFWCH2769A1ZE",
+      "state": "07",
+      "language": "te",
+      "filing": "quarterly"
+    }
+  ]
+}

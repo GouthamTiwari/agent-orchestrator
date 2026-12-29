@@ -21,7 +21,7 @@ noise:
   contrast: [0.7, 1.1]
   render_dpi: 150
 # A Devanagari font for the Hindi injection variant. The first path that exists is used.
-# Generated PDFs are local test data (data/generated/ is not committed).
+# The generated files are committed (data/generated/): another font or computer draws them differently.
 devanagari_fonts:
   - C:/Windows/Fonts/Nirmala.ttc
   - /usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf

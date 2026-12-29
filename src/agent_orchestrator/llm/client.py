@@ -109,7 +109,17 @@ class BedrockBackend:
 
 
 class AnthropicBackend:
+    """Claude thinks before it answers unless told not to (checked 2026-12-29), and that is how
+    people use it, so nothing is switched off. Thinking counts towards ``max_tokens``, so the
+    limit an agent asks for is meant for the answer and ``THINKING_ROOM`` comes on top."""
+
     provider = "anthropic"
+    THINKING_ROOM = 8000
+    settings = f"thinking=default;room={THINKING_ROOM}"
+
+    @classmethod
+    def output_limit(cls, max_tokens: int) -> int:
+        return max_tokens + cls.THINKING_ROOM
 
     def __init__(self, model_id: str = "claude-haiku-5-5", client: Any = None) -> None:
         self.model_id = model_id
@@ -123,7 +133,7 @@ class AnthropicBackend:
             import anthropic
 
             # SDK retries off: ours are the only ones, so the attempt count is known.
-            self._client = anthropic.Anthropic(max_retries=0, timeout=60.0)
+            self._client = anthropic.Anthropic(max_retries=0, timeout=180.0)
         return self._client
 
     @staticmethod
@@ -146,7 +156,7 @@ class AnthropicBackend:
         # temperature is deliberately not sent: the current API rejects it for this model.
         kwargs: dict[str, Any] = {
             "model": self.model_id,
-            "max_tokens": max_tokens,
+            "max_tokens": self.output_limit(max_tokens),
             "messages": [{"role": m.role, "content": self._content(m.parts)} for m in messages],
         }
         if system:
@@ -228,7 +238,8 @@ class LLMClient:
         messages = list(messages)
         provider = self.backend.provider
         model = self.backend.model_id
-        req = request_hash(provider, model, system, messages, max_tokens, temperature)
+        settings = getattr(self.backend, "settings", "")
+        req = request_hash(provider, model, system, messages, max_tokens, temperature, settings)
 
         if self.cache is not None and (hit := self.cache.get(req)) is not None:
             return hit
@@ -237,8 +248,9 @@ class LLMClient:
 
         images = sum(1 for m in messages for p in m.parts if isinstance(p, ImagePart))
         chars = len(system) + sum(len(p) for m in messages for p in m.parts if isinstance(p, str))
-        estimate = pricing.estimate_cost(model, chars, images, max_tokens)
-        est_tokens = pricing.estimate_input_tokens(model, chars, images) + max_tokens
+        most = getattr(self.backend, "output_limit", lambda n: n)(max_tokens)
+        estimate = pricing.estimate_cost(model, chars, images, most)
+        est_tokens = pricing.estimate_input_tokens(model, chars, images) + most
         if self.run_budget is not None:
             self.run_budget.check(estimate, est_tokens)
         if self.mode == "live":

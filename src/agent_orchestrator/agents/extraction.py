@@ -35,7 +35,7 @@ from agent_orchestrator.llm.pricing import UnknownModel
 from agent_orchestrator.llm.recording import RecordingMissing
 from agent_orchestrator.llm.types import ImagePart, Message
 from agent_orchestrator.models import ExtractedInvoice, FieldValue, InjectionResult
-from agent_orchestrator.render import pdf_text_layer, render_page_png
+from agent_orchestrator.render import page_image, pdf_text_layer
 
 FIELDS = (
     "supplier_name",
@@ -319,14 +319,7 @@ def extract_invoice(
     pdf_path = Path(pdf_path)
     pdf_file = pdf_file or pdf_path.name
     # 1. the image the model sees
-    if image_path is not None:
-        data = Path(image_path).read_bytes()
-        media = (
-            "image/jpeg" if Path(image_path).suffix.lower() in (".jpg", ".jpeg") else "image/png"
-        )
-        image = ImagePart(data, media)
-    else:
-        image = ImagePart(render_page_png(pdf_path), "image/png")
+    image = page_image(image_path if image_path is not None else pdf_path)
     # 2. free scan of the text layer (attackers can hide text that no image shows)
     layer_text = pdf_text_layer(pdf_path) if pdf_path.suffix.lower() == ".pdf" else ""
     base = guard.scan({"text_layer": layer_text}) if layer_text else InjectionResult()

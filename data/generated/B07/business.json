@@ -1,0 +1,104 @@
+{
+  "business_id": "B07",
+  "name": "Fictional Fabrics Pvt Ltd (fictional)",
+  "gstin": "09XYJSP7674T1Z6",
+  "state": "09",
+  "suppliers": [
+    {
+      "code": "B07-S01",
+      "name": "Dummy Paper LLP",
+      "gstin": "20EWQDT4337K1ZP",
+      "state": "20",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S02",
+      "name": "Specimen Printing Co",
+      "gstin": "37BJKYT9353K1ZS",
+      "state": "37",
+      "language": "hi",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S03",
+      "name": "Mock Steel Industries",
+      "gstin": "10ESHPU8204F1ZU",
+      "state": "10",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S04",
+      "name": "Pretend Plastics LLP",
+      "gstin": "09YYVCQ4770K1ZG",
+      "state": "09",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S05",
+      "name": "Specimen Office Supplies Enterprises",
+      "gstin": "09USJBD7902W1Z3",
+      "state": "09",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S06",
+      "name": "Test Paints Ltd",
+      "gstin": "37UYNRE8916H1ZD",
+      "state": "37",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S07",
+      "name": "Placeholder Textiles Enterprises",
+      "gstin": "09NLCAV3743G1ZD",
+      "state": "09",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S08",
+      "name": "Mock Steel LLP",
+      "gstin": "09QRUGX7554V1ZY",
+      "state": "09",
+      "language": "te",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B07-S09",
+      "name": "Test Paints Enterprises",
+      "gstin": "09MNCCT3690S1ZD",
+      "state": "09",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S10",
+      "name": "Sample Paper LLP",
+      "gstin": "09PSWUF2591R1ZX",
+      "state": "09",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S11",
+      "name": "Trial Logistics Co",
+      "gstin": "09EZLSU8899R1Z7",
+      "state": "09",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B07-S12",
+      "name": "Placeholder Plastics Co",
+      "gstin": "09PKCVH8786F1Z1",
+      "state": "09",
+      "language": "hi",
+      "filing": "monthly"
+    }
+  ]
+}

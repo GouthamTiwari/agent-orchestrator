@@ -1,0 +1,72 @@
+{
+  "business_id": "B03",
+  "name": "Demo Foods Pvt Ltd (fictional)",
+  "gstin": "27MUGDX5277S1ZO",
+  "state": "27",
+  "suppliers": [
+    {
+      "code": "B03-S01",
+      "name": "Hypothetical Plastics Industries",
+      "gstin": "37DUJLR9940S1ZG",
+      "state": "37",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B03-S02",
+      "name": "Model Bearings Works",
+      "gstin": "01RLTZD2345K1Z6",
+      "state": "01",
+      "language": "en",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B03-S03",
+      "name": "Mock Logistics Enterprises",
+      "gstin": "21AZRUE6548D1Z6",
+      "state": "21",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B03-S04",
+      "name": "Dummy Plastics LLP",
+      "gstin": "27VAPDP8483R1ZF",
+      "state": "27",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B03-S05",
+      "name": "Notional Rubber Ltd",
+      "gstin": "37WSKCY8437T1ZC",
+      "state": "37",
+      "language": "en",
+      "filing": "monthly"
+    },
+    {
+      "code": "B03-S06",
+      "name": "Hypothetical Fasteners Co",
+      "gstin": "21WGFWZ9859V1ZX",
+      "state": "21",
+      "language": "te",
+      "filing": "quarterly"
+    },
+    {
+      "code": "B03-S07",
+      "name": "Specimen Plastics Traders",
+      "gstin": "27GWDGS2753U1ZX",
+      "state": "27",
+      "language": "te",
+      "filing": "monthly"
+    },
+    {
+      "code": "B03-S08",
+      "name": "Hypothetical Logistics Industries",
+      "gstin": "27WGETE6571V1ZQ",
+      "state": "27",
+      "language": "en",
+      "filing": "monthly"
+    }
+  ]
+}
