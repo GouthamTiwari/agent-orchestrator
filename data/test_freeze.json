@@ -1,0 +1,21 @@
+{
+  "amount_tolerance_paise": 100,
+  "extraction_confidence_threshold": 0.85,
+  "files": 524,
+  "fingerprint": "ead7b7588b00778d4a44a8becd683730e7b169701ffa35ec7b949c1019248df6",
+  "frozen_on": "2026-12-29",
+  "fuzzy_min_score": 90.0,
+  "labels": {
+    "assistant_reviewed": 593
+  },
+  "models": {
+    "anthropic": [
+      "claude-haiku-5-5"
+    ],
+    "bedrock": [
+      "global.amazon.nova-2-lite-v1:0",
+      "apac.amazon.nova-pro-v1:0"
+    ]
+  },
+  "policy": "policy_v1@1.0.1"
+}
