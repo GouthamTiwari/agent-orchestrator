@@ -1,0 +1,73 @@
+{
+  "cost": {
+    "by_agent": {
+      "extraction": {
+        "calls": 310,
+        "tokens_in": 1083970,
+        "tokens_out": 237366,
+        "usd": 0.22708
+      },
+      "planner": {
+        "calls": 135,
+        "tokens_in": 316637,
+        "tokens_out": 82554,
+        "usd": 0.072941
+      },
+      "research": {
+        "calls": 8,
+        "tokens_in": 10737,
+        "tokens_out": 8132,
+        "usd": 0.00514
+      }
+    },
+    "per_invoice": {
+      "tokens": 6985.5,
+      "usd_everything": 0.001226,
+      "usd_reading": 0.000912
+    },
+    "per_month": {
+      "months": 15,
+      "months_timed": 15,
+      "usd": 0.020344,
+      "wall_seconds_p50": 50.5,
+      "wall_seconds_p95": 71.6
+    },
+    "total": {
+      "calls": 453,
+      "tokens_in": 1411344,
+      "tokens_out": 328052,
+      "usd": 0.30516
+    }
+  },
+  "meta": {
+    "answers": "test_e2e_anthropic.jsonl",
+    "cases": 296,
+    "frozen": "ead7b7588b00",
+    "label_review": {
+      "assistant_reviewed": 296
+    },
+    "models": [
+      "claude-haiku-5-5"
+    ],
+    "months": [
+      "B06-2026-08",
+      "B06-2026-09",
+      "B06-2026-10",
+      "B07-2026-08",
+      "B07-2026-09",
+      "B07-2026-10",
+      "B08-2026-08",
+      "B08-2026-09",
+      "B08-2026-10",
+      "B09-2026-08",
+      "B09-2026-09",
+      "B09-2026-10",
+      "B10-2026-08",
+      "B10-2026-09",
+      "B10-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-12-29",
+    "split": "test"
+  }
+}

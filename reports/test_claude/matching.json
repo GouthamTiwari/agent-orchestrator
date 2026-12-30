@@ -1,0 +1,174 @@
+{
+  "matching": {
+    "by_type": {
+      "date_mismatch_other_period": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "duplicate_in_books": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "gstin_typo_in_books": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "in_2b_not_in_books": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "invoice_no_format_difference": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "missing_in_2b": {
+        "precision": {
+          "den": 24,
+          "num": 24,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 24,
+          "num": 24,
+          "value": 1.0
+        }
+      },
+      "none": {
+        "precision": {
+          "den": 134,
+          "num": 134,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 134,
+          "num": 134,
+          "value": 1.0
+        }
+      },
+      "rounding_within_tolerance": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "tax_amount_mismatch": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "tax_head_mismatch": {
+        "precision": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 15,
+          "num": 15,
+          "value": 1.0
+        }
+      },
+      "taxable_value_mismatch": {
+        "precision": {
+          "den": 18,
+          "num": 18,
+          "value": 1.0
+        },
+        "recall": {
+          "den": 18,
+          "num": 18,
+          "value": 1.0
+        }
+      }
+    },
+    "correct": {
+      "den": 296,
+      "num": 296,
+      "value": 1.0
+    }
+  },
+  "meta": {
+    "answers": "test_e2e_anthropic.jsonl",
+    "cases": 296,
+    "frozen": "ead7b7588b00",
+    "label_review": {
+      "assistant_reviewed": 296
+    },
+    "models": [
+      "claude-haiku-5-5"
+    ],
+    "months": [
+      "B06-2026-08",
+      "B06-2026-09",
+      "B06-2026-10",
+      "B07-2026-08",
+      "B07-2026-09",
+      "B07-2026-10",
+      "B08-2026-08",
+      "B08-2026-09",
+      "B08-2026-10",
+      "B09-2026-08",
+      "B09-2026-09",
+      "B09-2026-10",
+      "B10-2026-08",
+      "B10-2026-09",
+      "B10-2026-10"
+    ],
+    "policy": "policy_v1@1.0.1",
+    "prices_checked_on": "2026-12-29",
+    "split": "test"
+  }
+}
