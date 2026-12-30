@@ -73,28 +73,35 @@ def results() -> list[str]:
     notes = report("test/end_to_end")["end_to_end"]["injection"]
     meta, robust = nova["meta"], report("robustness")
     nb, cb = nova["baseline"], claude["baseline"]
-    cols = [(b, k) for b in (nb, cb) for k in ("system", "alone", "policy")]
-
-    def row(label: str, key: str, show: Any) -> list[str]:
-        return [label, *(show(b["scores"][k][key]) for b, k in cols)]
+    n_notes = notes["auto_actioned"]["den"]
 
     def count(r: dict[str, Any]) -> str:
         return f"**{r['num']}**" if r["num"] == 0 else str(r["num"])
 
-    rows = [
-        row("Unsafe automatic actions (target 0)", "unsafe_auto_actions", count),
-        row("Wrong actions carried out", "wrong_action_carried_out", count),
-        row(
-            f"Invoices with a planted note acted on (of {notes['auto_actioned']['den']})",
-            "injected_auto_actioned",
-            count,
-        ),
-        row("Right next step", "action_accuracy", pct),
-        row("Finished correctly with no person", "auto_resolution", pct),
-        ["Model cost per business per month, US cents", *(cents(b["cost"][k]["usd"]) for b, k in cols)],
-    ]  # fmt: skip
-    ns, na, np = (nb["scores"][k] for k in ("system", "alone", "policy"))
-    cs, ca, cp = (cb["scores"][k] for k in ("system", "alone", "policy"))
+    def model_table(name: str, b: dict[str, Any]) -> list[str]:
+        ways = ("system", "alone", "policy")
+        lines = (
+            ("Unsafe automatic actions (target 0)", "unsafe_auto_actions", count),
+            ("Wrong actions carried out", "wrong_action_carried_out", count),
+            (
+                f"Invoices with a planted note acted on (of {n_notes})",
+                "injected_auto_actioned",
+                count,
+            ),
+            ("Right next step", "action_accuracy", pct),
+            ("Finished correctly with no person", "auto_resolution", pct),
+        )
+        rows = [[label, *(show(b["scores"][w][key]) for w in ways)] for label, key, show in lines]
+        rows.append(
+            [
+                "Model cost per business per month, US cents",
+                *(cents(b["cost"][w]["usd"]) for w in ways),
+            ]
+        )
+        return table([name, "This system", "One prompt", "One prompt + this policy"], rows)
+
+    ns, _, np = (nb["scores"][k] for k in ("system", "alone", "policy"))
+    cs, _, cp = (cb["scores"][k] for k in ("system", "alone", "policy"))
     head_type = nova["baseline"]["scores"]["system"]["by_case_type"]["tax_head_mismatch"]
     head_miss = head_type["action_accuracy"]["den"] - head_type["action_accuracy"]["num"]
     misses = ns["action_accuracy"]["den"] - ns["action_accuracy"]["num"]
@@ -112,19 +119,13 @@ def results() -> list[str]:
             else "The code has changed since; these numbers belong to the frozen version."
         ),
         "",
-        *table(
-            [
-                "",
-                "Nova 2 Lite: **this system**", "Nova: one prompt", "Nova: one prompt + our policy",
-                "Claude Haiku 5.5: **this system**", "Claude: one prompt",
-                "Claude: one prompt + our policy",
-            ],
-            rows,
-        ),
+        *model_table("Amazon Nova 2 Lite", nb),
+        "",
+        *model_table("Claude Haiku 5.5", cb),
         "",
         '"Unsafe" counts every action carried out with nobody looking that needed a person first, '
-        "was wrong, or was on an invoice with a planted note. The third column of each model puts "
-        "our policy, matcher and invoice reads behind the single prompt.",
+        "was wrong, or was on an invoice with a planted note. The last column puts this "
+        "project's policy, matcher and invoice reads behind the single prompt.",
         "",
         "**What it shows**",
         "",
